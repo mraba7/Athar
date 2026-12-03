@@ -1,0 +1,40 @@
+// Boot: load the seeds, wire the three pages and the sheet, route on the hash.
+import { createStore } from './store.js';
+import { renderHome, bindHome } from './views/home.js';
+import { renderLibrary, bindLibrary } from './views/library.js';
+import { openSheet, bindSheet } from './views/sheet.js';
+
+const seeds = await (await fetch(new URL('../data/seeds.json', import.meta.url))).json();
+const deps = { seeds, store: createStore(), now: () => new Date() };
+const $ = id => document.getElementById(id);
+
+const renderAll = () => { renderHome(document, deps); renderLibrary(document, deps); };
+
+function route() {
+  const page = location.hash === '#my-tree' ? 'my-tree' : location.hash === '#library' ? 'library' : 'seeds';
+  $('v-now').hidden = page !== 'seeds'; $('v-lib').hidden = page !== 'library'; $('v-tree').hidden = page !== 'my-tree';
+  document.querySelectorAll('[data-tab]').forEach(b => {
+    if (b.dataset.tab === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  window.scrollTo(0, 0);
+}
+const go = name => { if (location.hash !== '#' + name) location.hash = name; else route(); };
+
+bindHome(document, deps, () => renderHome(document, deps));
+bindLibrary(document, () => renderLibrary(document, deps));
+bindSheet(deps, renderAll);
+
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-go]'); if (nav) return go(nav.dataset.go);
+  const start = e.target.closest('[data-start]'); if (start) return openSheet(Number(start.dataset.start), 'act');
+  const seed = e.target.closest('[data-seed]'); if (seed) return openSheet(Number(seed.dataset.seed), 'detail');
+});
+$('replay').addEventListener('click', () => openSheet(null, 'intro'));
+window.addEventListener('hashchange', route);
+
+renderAll(); route();
+
+// First visit: the intro. Later visits: ask once about yesterday's pledge.
+const due = deps.store.duePledges();
+if (!deps.store.introSeen()) openSheet(null, 'intro');
+else if (due.length) openSheet(due[0], 'ask');
