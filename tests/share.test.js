@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { linkOf, waText, waHref, storyCards } from '../web/src/share.js';
+import { linkOf, waText, waHref, storyCards, shareLink } from '../web/src/share.js';
 const seeds = JSON.parse(readFileSync(new URL('../web/data/seeds.json', import.meta.url)));
 const by = t => seeds.find(s => s.title === t);
 
@@ -31,4 +31,22 @@ test('story cards: Baqarah endings give hadith + one card per verse, each verse 
 test('story cards: Ikhlas is one verse card with the basmala', () => {
   const c = storyCards(by('سورة الإخلاص')); assert.equal(c.length, 2);
   assert.ok(c[1].bsm.length > 0); assert.equal(c[1].foot, '[الإخلاص: ١–٤]');
+});
+
+test('sharing falls back to copying the link when the browser has no share sheet or refuses it', async () => {
+  const data = { title: 't', text: 'x', url: 'https://a/s/01/' };
+  const copied = [];
+  const copy = url => copied.push(url);
+  assert.equal(await shareLink(data, {}, copy), 'copied');
+  assert.equal(await shareLink(data, { share: () => Promise.reject(new DOMException('no', 'NotAllowedError')) }, copy), 'copied');
+  assert.deepEqual(copied, [data.url, data.url]);
+});
+
+test('a share the person cancels is left alone, and a completed share copies nothing', async () => {
+  const data = { title: 't', text: 'x', url: 'https://a/s/01/' };
+  const copied = [];
+  const copy = url => copied.push(url);
+  assert.equal(await shareLink(data, { share: () => Promise.reject(new DOMException('x', 'AbortError')) }, copy), 'cancelled');
+  assert.equal(await shareLink(data, { share: () => Promise.resolve() }, copy), 'shared');
+  assert.deepEqual(copied, []);
 });

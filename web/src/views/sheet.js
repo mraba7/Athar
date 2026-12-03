@@ -1,7 +1,7 @@
 // The bottom sheet: a seed's details, acting on it (counter, verses, pledge), and sending it.
 import { ar, pad, esc } from '../util.js';
 import { isQ, srcLabel, ayahRef, actLabel, counted, phraseAt, timeBadge } from '../seeds.js';
-import { linkOf, waHref, storyCards } from '../share.js';
+import { linkOf, waHref, storyCards, shareLink } from '../share.js';
 import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, copyText } from './parts.js';
 
 const $ = id => document.getElementById(id);
@@ -171,8 +171,7 @@ function onClick(e) {
     }
     case 'st-share': {
       const data = { title: s.title, text: `${s.title} · سلسلة الأثر`, url: linkOf(cur) };
-      if (navigator.share) return void navigator.share(data).catch(() => {});
-      return copyText(data.url, b, 'نُسخ الرابط');
+      return void shareLink(data, navigator, url => copyText(url, b, 'نُسخ الرابط'));
     }
     default: return show(act);          // 'share', 'story'
   }

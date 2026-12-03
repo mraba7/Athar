@@ -51,4 +51,4 @@ else if (!deps.store.introSeen()) openSheet(null, 'intro');
 else if (due.length) openSheet(due[0], 'ask');
 
 // Offline use and home-screen install. Skipped where service workers are unavailable.
-navigator.serviceWorker?.register(new URL('../sw.js', import.meta.url)).catch(() => {});
+try { navigator.serviceWorker?.register(new URL('../sw.js', import.meta.url)).catch(() => {}); } catch { /* refused in some embedded browsers */ }
