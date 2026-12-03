@@ -1,0 +1,54 @@
+// Links, the WhatsApp message and the story-image model for one seed. No DOM here.
+import { ar } from './util.js';
+import { isQ, srcLabel, ayahRef } from './seeds.js';
+
+/** Site host. Placeholder until the domain is chosen; change it here only. */
+export const SITE = 'silsilat-alathar.example';
+
+// A verse card holds whole verses only; a new card starts when the next verse would pass this length.
+const CARD_CHARS = 380;
+
+/** Share link of a seed: its static page, plus the sender's code when there is one. */
+export function linkOf(seedIndex, code = '') {
+  const page = `https://${SITE}/s/${String(seedIndex + 1).padStart(2, '0')}/`;
+  return code ? `${page}?c=${encodeURIComponent(code)}` : page;
+}
+
+/** The message sent by WhatsApp: the whole text, its source, then the link. */
+export function waText(seed, link) {
+  const body = isQ(seed)
+    ? `﴿${seed.text}﴾ ${ayahRef(seed)}`
+    : `${seed.text}\n${seed.nar} · ${srcLabel(seed)}`;
+  return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\nاعمل بها ثم أكّد من هنا:\n${link}`;
+}
+
+export const waHref = (seed, link) => `https://wa.me/?text=${encodeURIComponent(waText(seed, link))}`;
+
+/**
+ * Story images (9:16) for a seed: the seed itself, then its verses if it has any.
+ * Verse cards carry `items` so the view can mark each verse number; no verse is ever split.
+ */
+export function storyCards(seed) {
+  const cards = [{ label: seed.title, text: seed.text, bsm: '', q: isQ(seed), foot: isQ(seed) ? ayahRef(seed) : seed.src }];
+  if (!seed.verses) return cards;
+
+  const { sura, items, basmala } = seed.verses;
+  let group = [], len = 0, first = true;
+  const flush = () => {
+    if (!group.length) return;
+    const a = group[0].n, b = group.at(-1).n;
+    cards.push({
+      label: `سورة ${sura}`, q: true, items: group,
+      text: group.map(v => v.text).join(' '),
+      bsm: first && basmala ? basmala : '',
+      foot: `[${sura}: ${ar(a)}${b !== a ? '–' + ar(b) : ''}]`,
+    });
+    group = []; len = 0; first = false;
+  };
+  for (const v of items) {
+    if (len && len + v.text.length > CARD_CHARS) flush();
+    group.push(v); len += v.text.length;
+  }
+  flush();
+  return cards;
+}
