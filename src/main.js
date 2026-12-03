@@ -3,12 +3,14 @@ import { createStore } from './store.js';
 import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
 import { openSheet, bindSheet } from './views/sheet.js';
+import { renderTree, bindTree, drawMini } from './views/tree.js';
 
 const seeds = await (await fetch(new URL('../data/seeds.json', import.meta.url))).json();
 const deps = { seeds, store: createStore(), now: () => new Date() };
 const $ = id => document.getElementById(id);
 
-const renderAll = () => { renderHome(document, deps); renderLibrary(document, deps); };
+const mini = () => drawMini($('mini'), deps.store);
+const renderAll = () => { renderHome(document, deps); renderLibrary(document, deps); mini(); };
 
 function route() {
   const page = location.hash === '#my-tree' ? 'my-tree' : location.hash === '#library' ? 'library' : 'seeds';
@@ -17,12 +19,18 @@ function route() {
     if (b.dataset.tab === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
+  if (page === 'my-tree') renderTree(); else requestAnimationFrame(mini);
 }
 const go = name => { if (location.hash !== '#' + name) location.hash = name; else route(); };
 
 bindHome(document, deps, () => renderHome(document, deps));
 bindLibrary(document, () => renderLibrary(document, deps));
 bindSheet(deps, renderAll);
+bindTree($('v-tree'), deps);
+// Theme changes repaint the canvases, which read their colours from CSS.
+const repaint = () => { mini(); if (!$('v-tree').hidden) renderTree(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
+new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 document.addEventListener('click', e => {
   const nav = e.target.closest('[data-go]'); if (nav) return go(nav.dataset.go);
