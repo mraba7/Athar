@@ -22,7 +22,21 @@ python3 -I tools/build_seeds.py > /dev/null && npm test
 The script prints every extracted seed; read that output when adding or changing a seed.
 Each seed keeps `ref` (`B<n>`, `M<n>` = the dataset's `idInBook`, `Q<sura>:<ayah>`).
 
+## Share pages and icons
+
+Every seed has a static page `web/s/<nn>/index.html` (generated, committed) so a shared link
+previews the seed itself. Rebuild after any change to `web/index.html` or `seeds.json`:
+
+```
+python3 -I tools/build_pages.py && npm test
+```
+
+`python3 tools/build_icons.py` re-renders the PNG icons from `web/icons/icon.svg` (needs Playwright).
+A new file under `web/src/` must be added to `SHELL` in `web/sw.js`; a test fails until it is.
+
 ## Before launch
+
+- Set the real domain in `web/src/share.js` (`SITE`), then rebuild the share pages.
 
 - Replace `quran.json` with a verified Uthmani text (King Fahd Complex or equivalent).
 - Add the الدرر السنية page link for every hadith after manual review.

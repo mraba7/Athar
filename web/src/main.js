@@ -42,7 +42,13 @@ window.addEventListener('hashchange', route);
 
 renderAll(); route();
 
-// First visit: the intro. Later visits: ask once about yesterday's pledge.
+// A shared link (/s/07/) opens straight on its seed. Otherwise, first visit: the intro;
+// later visits: ask once about yesterday's pledge.
+const shared = Number(document.querySelector('meta[name="athar-seed"]')?.content) - 1;
 const due = deps.store.duePledges();
-if (!deps.store.introSeen()) openSheet(null, 'intro');
+if (seeds[shared]) openSheet(shared, 'detail');
+else if (!deps.store.introSeen()) openSheet(null, 'intro');
 else if (due.length) openSheet(due[0], 'ask');
+
+// Offline use and home-screen install. Skipped where service workers are unavailable.
+navigator.serviceWorker?.register(new URL('../sw.js', import.meta.url)).catch(() => {});

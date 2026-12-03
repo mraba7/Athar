@@ -32,3 +32,22 @@ test('quiz answer index is valid; act is well formed', () => {
 test('no rub-el-hizb mark or stray quote characters in texts', () => {
   for (const s of seeds) assert.doesNotMatch(s.text, /[۞"]/, s.title);
 });
+
+test('every seed has its own share page with its title and full text for link previews', () => {
+  const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  seeds.forEach((s, i) => {
+    const nn = String(i + 1).padStart(2, '0');
+    const html = readFileSync(new URL(`../web/s/${nn}/index.html`, import.meta.url), 'utf8');
+    assert.ok(html.includes(`<meta property="og:title" content="${attr(s.title)} · سلسلة الأثر">`), `${nn} og:title`);
+    assert.ok(html.includes(attr(s.text)), `${nn} full text in og:description`);
+    assert.ok(html.includes(`<meta name="athar-seed" content="${i + 1}">`), `${nn} seed marker`);
+    assert.ok(html.includes('../../src/main.js') && html.includes('../../styles/app.css'), `${nn} asset paths`);
+  });
+});
+
+test('seed pages were rebuilt after the last change to the home page', () => {
+  const body = html => html.slice(html.indexOf('<body>')).replace('../../src/main.js', 'src/main.js');
+  const home = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../web/s/01/index.html', import.meta.url), 'utf8');
+  assert.equal(body(page), body(home), 'run: python3 -I tools/build_pages.py');
+});
