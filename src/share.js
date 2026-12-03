@@ -52,3 +52,17 @@ export function storyCards(seed) {
   flush();
   return cards;
 }
+
+/**
+ * Open the phone's share sheet for a link; copy the link instead when there is no share
+ * sheet or the browser refuses it (in-app browsers often do). A share the person cancels
+ * is left alone. Resolves to 'shared', 'cancelled' or 'copied'.
+ */
+export async function shareLink(data, nav, copy) {
+  if (nav.share) {
+    try { await nav.share(data); return 'shared'; }
+    catch (err) { if (err?.name === 'AbortError') return 'cancelled'; }
+  }
+  copy(data.url);
+  return 'copied';
+}
