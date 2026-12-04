@@ -8,6 +8,8 @@ import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
 import { setMeanings, meaningOf, gHintDone } from './views/parts.js';
 import { canRecord } from './views/voice.js';
 import { placeOf, zoneOf, cityLabel } from './place.js';
+import { dailyItems } from './daily.js';
+import { canPush } from './push.js';
 import { esc, ar } from './util.js';
 import { createBackend, visiblePeople } from './backend.js';
 import { setShareCode } from './share.js';
@@ -61,7 +63,7 @@ const store = createStore();
 const backend = createBackend({ url: SUPABASE_URL, key: SUPABASE_KEY, load: loadSupabase, store, captcha });
 setShareCode(store.code());
 const deps = {
-  seeds, store, backend, now: () => new Date(), codeReady,
+  seeds, store, backend, now: () => new Date(), codeReady, visits: store.visit(),
   place: placeOf(zoneOf(), store.city()),
   canVoice: canRecord(),
   setCity(c) { store.setCity(c); deps.place = placeOf(zoneOf(), c); renderAll(); },
@@ -147,6 +149,7 @@ const seg = (k, opts, cur) => `<span class="mseg">${opts.map(([v, label]) => `<b
 function renderMenu() {
   menu.innerHTML = `<div class="mrow"><span>${tr('حجم الخط', 'Text size')}</span>${seg('size', [['n', tr('عادي', 'Normal')], ['b', tr('كبير', 'Large')]], store.big() ? 'b' : 'n')}</div>
     <div class="mrow"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'عربي'], ['en', 'English']], isEn() ? 'en' : 'ar')}</div>
+    <div class="mrow"><span>${tr('تذكير يومي', 'Daily reminder')}</span><button type="button" class="linkish" data-daily>${store.daily().length ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
     ${deps.place?.pick ? `<div class="mrow"><span>${tr('المدينة', 'City')}</span><button type="button" class="linkish" data-city>${esc(cityLabel(deps.place.city))}</button></div>` : ''}`;
 }
 const openMenu = on => { renderMenu(); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); };
@@ -156,6 +159,7 @@ menu.addEventListener('click', e => {
   if (s) { store.setBig(s.dataset.size === 'b'); applyBig(); renderMenu(); repaint(); }
   if (l && l.dataset.lang !== (isEn() ? 'en' : 'ar')) switchLang(l.dataset.lang);
   if (e.target.closest('[data-city]')) openMenu(false);
+  if (e.target.closest('[data-daily]')) { openMenu(false); openSheet(null, 'daily'); }
 });
 document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.set-wrap')) openMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { openMenu(false); setBtn.focus(); } });
@@ -188,11 +192,14 @@ renderAll(); route();
 
 // A shared link (/s/07/) opens straight on its seed. Otherwise, first visit: the intro;
 // later visits: ask once about yesterday's pledge.
+// From a daily reminder: open its seed (?seed=7).
+const fromDaily = Number(new URLSearchParams(location.search).get('seed')) - 1;
 const shared = Number(document.querySelector('meta[name="athar-seed"]')?.content) - 1;
 const due = deps.store.duePledges();
 // From a notification: «نعم» on a reminder (?did=7), or the reminder itself tapped (?ask=7).
 const q = new URLSearchParams(location.search), did = Number(q.get('did')) - 1, ask = Number(q.get('ask')) - 1;
-if (seeds[did] || seeds[ask]) history.replaceState(null, '', location.pathname + location.hash);
+if (seeds[fromDaily]) { history.replaceState(null, '', location.pathname + location.hash); openSheet(fromDaily, 'detail'); }
+else if (seeds[did] || seeds[ask]) history.replaceState(null, '', location.pathname + location.hash);
 if (seeds[did]) { store.answerPledge(did, true); backend.mark(did + 1, 1); backend.act(did + 1, 1); renderAll(); openSheet(did, 'medone'); }
 else if (seeds[ask]) openSheet(ask, 'ask');
 else if (seeds[shared]) {
@@ -203,6 +210,11 @@ else if (seeds[shared]) {
 }
 else if (!deps.store.introSeen()) openSheet(null, 'intro');
 else if (due.length) openSheet(due[0], 'ask');
+
+// Daily reminders: send the server the coming week again, in my language (times and seeds move).
+if (store.daily().length && store.push() === 'on' && canPush(backend)) backend.setDaily(dailyItems(seeds, deps.place, new Date(), store.daily()), isEn() ? 'en' : 'ar');
+else if (store.push() === 'on' && store.code()) backend.setLang(isEn() ? 'en' : 'ar');
+addEventListener('appinstalled', () => { store.setInstall('done'); renderAll(); });
 
 // Someone who has shared before: bring their tree up to date, and say if it grew.
 if (store.code()) refreshTree(); else announceLeaves();

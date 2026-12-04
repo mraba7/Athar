@@ -1,6 +1,6 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v4';
+const CACHE = 'athar-v6';
 const SHELL = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   'icons/icon-192.png',
   'src/backend.js',
   'src/config.js',
+  'src/daily.js',
   'src/draw/common.js',
   'src/draw/og.js',
   'src/draw/palm.js',
@@ -21,6 +22,7 @@ const SHELL = [
   'src/draw/tree.js',
   'src/draw/wheat.js',
   'src/i18n.js',
+  'src/install.js',
   'src/main.js',
   'src/place.js',
   'src/prayer.js',
@@ -93,32 +95,45 @@ self.addEventListener('fetch', e => {
 
 // ---------- notifications ----------
 // The server sends only { kind, seed, leaves }; the words are written here, from the seeds file.
-async function seedTitle(n) {
+async function seedTitle(n, en = false) {
+  const file = en ? 'data/seeds.en.json' : 'data/seeds.json';
   try {
-    const res = (await caches.match(new URL('data/seeds.json', self.registration.scope).href)) || await fetch('data/seeds.json');
+    const res = (await caches.match(new URL(file, self.registration.scope).href)) || await fetch(file);
     return (await res.json())[n - 1]?.title || '';
   } catch { return ''; }
 }
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+// Words of each notification, in the language the person reads the site in.
+const W = {
+  ar: { app: 'سلسلة الأثر', ask: t => t ? `«${t}»: هل عملت بها؟` : 'هل عملت بالبذرة التي نويتها؟', yes: 'نعم، الحمد لله', later: 'ليس بعد',
+    grow: n => n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${AR(n)} أوراق جديدة في شجرتك 🌱`,
+    slot: { fajr: 'بذرة الصباح', asr: 'بذرة العصر', maghrib: 'بذرة المساء', sleep: 'قبل النوم' }, daily: (s, t) => `🌱 ${s}: «${t}». افتحها واعمل بها.` },
+  en: { app: 'Athar Chain', ask: t => t ? `“${t}”: did you do it?` : 'Did you do the seed you intended?', yes: 'Yes, alhamdulillah', later: 'Not yet',
+    grow: n => n === 1 ? 'A new leaf grew on your tree 🌱' : `${n} new leaves grew on your tree 🌱`,
+    slot: { fajr: 'Morning seed', asr: 'Afternoon seed', maghrib: 'Evening seed', sleep: 'Before sleep' }, daily: (s, t) => `🌱 ${s}: “${t}”. Open it and act on it.` },
+};
 
 self.addEventListener('push', e => {
   let msg = {};
   try { msg = e.data ? e.data.json() : {}; } catch { /* empty push: show nothing special */ }
   e.waitUntil((async () => {
-    const icon = 'icons/icon-192.png';
+    const icon = 'icons/icon-192.png', en = msg.lang === 'en', w = en ? W.en : W.ar;
+    const base = { icon, badge: icon, dir: en ? 'ltr' : 'rtl', lang: en ? 'en' : 'ar' };
     if (msg.kind === 'remind' && msg.seed) {
-      const title = await seedTitle(msg.seed);
-      return self.registration.showNotification('سلسلة الأثر', {
-        body: title ? `«${title}»: هل عملت بها؟` : 'هل عملت بالبذرة التي نويتها؟', icon, badge: icon, dir: 'rtl', lang: 'ar',
-        tag: `remind-${msg.seed}`, data: { kind: 'remind', seed: msg.seed },
-        actions: [{ action: 'yes', title: 'نعم، الحمد لله' }, { action: 'later', title: 'ليس بعد' }],
+      const title = await seedTitle(msg.seed, en);
+      return self.registration.showNotification(w.app, {
+        ...base, body: w.ask(title), tag: `remind-${msg.seed}`, data: { kind: 'remind', seed: msg.seed },
+        actions: [{ action: 'yes', title: w.yes }, { action: 'later', title: w.later }],
+      });
+    }
+    if (msg.kind === 'daily' && msg.seed) {
+      const title = await seedTitle(msg.seed, en);
+      return self.registration.showNotification(w.app, {
+        ...base, body: w.daily(w.slot[msg.slot] || w.slot.fajr, title), tag: 'daily', data: { kind: 'daily', seed: msg.seed },
       });
     }
     const n = Number(msg.leaves) || 1;
-    return self.registration.showNotification('سلسلة الأثر', {
-      body: n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${AR(n)} أوراق جديدة في شجرتك 🌱`, icon, badge: icon, dir: 'rtl', lang: 'ar',
-      tag: 'grow', data: { kind: 'grow' },
-    });
+    return self.registration.showNotification(w.app, { ...base, body: w.grow(n), tag: 'grow', data: { kind: 'grow' } });
   })());
 });
 
@@ -126,7 +141,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {};
   if (e.action === 'later') return;
-  const path = d.kind === 'remind' ? (e.action === 'yes' ? `./?did=${d.seed}` : `./?ask=${d.seed}`) : './#my-tree';
+  const path = d.kind === 'remind' ? (e.action === 'yes' ? `./?did=${d.seed}` : `./?ask=${d.seed}`)
+    : d.kind === 'daily' ? `./?seed=${d.seed}` : './#my-tree';
   const url = new URL(path, self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const open = list.find(c => c.url.startsWith(self.registration.scope));

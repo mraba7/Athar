@@ -89,3 +89,23 @@ test('the trial number: people who acted per sender, for the owner only', async 
   await assert.rejects(t.db.query('select public.launch_metrics()'));
   await t.db.query('reset role');
 });
+
+test('daily reminders: my coming rows are replaced each visit, sent once in my language, late ones dropped', async () => {
+  const t = await freshDb(), a = await t.person();
+  await t.as(a, "select public.save_push('https://push.example/a', 'k', 's')");
+  const items = JSON.stringify([
+    { at: new Date(Date.now() + 36e5).toISOString(), seed: 9, slot: 'sleep' },
+    { at: new Date(Date.now() + 864e5 * 20).toISOString(), seed: 3, slot: 'fajr' },   // too far ahead
+    { at: new Date(Date.now() + 72e5).toISOString(), seed: 2, slot: 'noon' },           // unknown slot
+  ]);
+  assert.equal(await one(t, a, 'select public.set_daily($1::jsonb, $2)', [items, 'en']), 1);
+  assert.equal(await one(t, a, 'select public.set_daily($1::jsonb, $2)', [items, 'en']), 1, 'replaced, not added');
+  await t.db.query("update public.daily_reminders set due_at = now() - interval '1 minute'");
+  const due = await t.as(null, 'select * from public.due_pushes()');
+  assert.deepEqual(due.map(d => [d.kind, d.seed, d.lang, d.slot]), [['daily', 9, 'en', 'sleep']]);
+  assert.equal((await t.as(null, 'select * from public.due_pushes()')).length, 0, 'sent once');
+  await t.as(a, 'select public.set_daily($1::jsonb, $2)', [items, 'ar']);
+  await t.db.query("update public.daily_reminders set due_at = now() - interval '3 hours' where sent_at is null");
+  assert.equal((await t.as(null, 'select * from public.due_pushes()')).length, 0, 'too late: dropped');
+  assert.equal(await one(t, a, "select public.set_daily('[]'::jsonb, 'ar')"), 0, 'an empty list turns them off');
+});
