@@ -23,6 +23,22 @@ function dateLine(date) {
 }
 const clock = (d, tz) => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d); } catch { return ''; } };
 
+let showTimes = false;
+/** The next of the five prayers after `date` (tomorrow's Fajr after Isha). */
+function nextPrayer(T, date, place) {
+  for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) if (T[k] > date) return { k, at: T[k] };
+  const t = new Date(date); t.setDate(t.getDate() + 1);
+  return { k: 'fajr', at: prayerTimes(place, t).fajr };
+}
+/** "ساعتين و٢٠ دقيقة" / "2 h 20 min". */
+function dur(ms) {
+  const all = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(all / 60), m = all % 60;
+  if (isEn()) return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+  const H = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${ar(h)} ساعات` : `${ar(h)} ساعة`;
+  const M = m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m <= 10 ? `${ar(m)} دقائق` : `${ar(m)} دقيقة`;
+  return h ? (m ? `${H} و${M}` : H) : M;
+}
+
 function ago(iso, now) {
   const m = Math.max(0, Math.round((now - new Date(iso)) / 6e4));
   if (m < 2) return tr('الآن', 'just now');
@@ -68,10 +84,13 @@ export function renderHome(root, deps) {
     : `${esc(dateLine(date))} · <b>${slotLabel(ctx.slot)}</b>${city ? ' ' + city : ''}`;
   $('back-now').hidden = !simOn;
 
-  // The five prayers of my place today, the current one marked.
+  // One line: the next prayer and how long until it; the five prayers open under it on demand.
   const P = real.T;
-  $('times').innerHTML = P && !simOn ? `<ul class="times" aria-label="${tr('مواقيت الصلاة في', 'Prayer times in')} ${esc(cityLabel(place.city))}">${Object.keys(PRAYER_NAMES).map(k =>
-    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>` : '';
+  const nx = P && !simOn ? nextPrayer(P, date, place) : null;
+  $('times').innerHTML = !nx ? '' : `<div class="nextp"><span class="np-l">${tr('الصلاة القادمة', 'Next prayer')}</span>
+    <b>${PRAYER_NAMES[nx.k]} ${clock(nx.at, place.tz)}</b><span class="np-in">${tr('بعد', 'in')} ${dur(nx.at - date)}</span>
+    <button type="button" class="linkish np-all" data-times aria-expanded="${showTimes}">${showTimes ? tr('إخفاء', 'Hide') : tr('كل المواقيت', 'All times')}</button></div>` + (!showTimes ? '' : `<ul class="times" aria-label=""${tr('مواقيت الصلاة في', 'Prayer times in')} ${esc(cityLabel(place.city))}">${Object.keys(PRAYER_NAMES).map(k =>
+    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>`);
 
   // وِردي: the seeds I chose to keep daily; each opens its act step, so it counts like any other.
   const wird = store.wird().filter(i => seeds[i]);
@@ -130,4 +149,5 @@ export function bindHome(root, deps, rerender) {
     sim.day = Number(b.dataset.day); sim.slot ??= real().slot; rerender();
   });
   root.querySelector('#back-now').addEventListener('click', () => { sim.day = sim.slot = null; rerender(); });
+  root.querySelector('#times').addEventListener('click', e => { if (e.target.closest('[data-times]')) { showTimes = !showTimes; rerender(); } });
 }

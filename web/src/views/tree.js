@@ -36,6 +36,14 @@ let deps, root, sel = -1, raf = 0, lastFrame = 0;
 let fresh = null, grownAt = 0;       // leaves growing right now, and when they started
 
 const people = () => visiblePeople(deps.store.people());
+const GHOST_LEAVES = [[85,92],[70,105],[98,80],[210,68],[225,82],[196,58],[122,48],[110,62],[136,40],[160,62],[175,48],[150,30],[100,110],[230,100],[185,90]];
+/** Before the first leaf: a faint full tree behind the real one, clearly marked as an example. */
+const ghostSvg = () => `<svg class="ghost" viewBox="0 0 300 300" aria-hidden="true"><g>
+  <path d="M150 290 C150 220 148 160 150 100" stroke="var(--bark)" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M150 170 C120 150 100 140 85 112 M150 140 C178 125 196 110 210 85 M150 115 C140 95 130 82 122 62" stroke="var(--bark)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  ${GHOST_LEAVES.map(([x, y], i) => `<ellipse cx="${x}" cy="${y + 12}" rx="12" ry="7" transform="rotate(${i * 37} ${x} ${y + 12})" fill="var(${i % 5 === 0 ? '--flower' : '--leaf'})"/>`).join('')}
+</g></svg><span class="ghost-tag">${tr('مثال: هكذا تصير شجرتك', 'Example: how your tree will look')}</span>`;
+
 const shape = (P, deeds, viz) => (viz === 'tree' ? { roots: deeds, depth: P.length ? 4 : depthFor(deeds) } : {});
 const opts = t => {
   const k = fresh ? Math.min(1, Math.max(0, (t - grownAt) / GROW_MS)) : 1;
@@ -133,6 +141,7 @@ export function renderTree() {
   root.querySelector('#legend').innerHTML = v.legend.map(l => `<li><i style="--c:var(${l[0]})"></i>${l[1]}</li>`).join('');
   for (const id of ['tree', 'legend', 'leaf-info']) root.querySelector('#' + id).hidden = isChain;
   root.querySelector('#chain').hidden = !isChain;
+  root.querySelector('#ghost').hidden = key !== 'tree' || people().length > 0;
   side(); info();
   if (isChain) chain(); else requestAnimationFrame(() => draw(0));
 }
@@ -144,7 +153,7 @@ export function bindTree(el, d) {
     <div class="tree-card">
       <div class="seg" id="seg" role="group" aria-label="${tr('شكل عرض الأثر', 'How to show your athar')}"></div>
       <p class="viz-cap" id="viz-cap"></p>
-      <canvas id="tree" aria-label="${tr('رسم أثرك: كل عنصر يمثل شخصاً وصله الخير', 'Your athar: each mark is a person the good reached')}"></canvas>
+      <div class="cv"><div class="ghost-box" id="ghost" hidden>${ghostSvg()}</div><canvas id="tree" aria-label="${tr('رسم أثرك: كل عنصر يمثل شخصاً وصله الخير', 'Your athar: each mark is a person the good reached')}"></canvas></div>
       <ul class="legend" id="legend"></ul>
       <div class="leaf-info" id="leaf-info" role="status"></div>
       <div class="chain-box" id="chain" hidden></div>

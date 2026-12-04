@@ -384,3 +384,48 @@ html[lang="en"] .brand { font-family: var(--font-text); letter-spacing: .2px; }
 .lang { font-size: .82rem; min-width: 40px; padding: 0 10px; }
 html[lang="en"] .src-link::after { content: " ›"; }
 html[lang="en"] .origin blockquote { direction: rtl; text-align: right; }
+
+/* ---------- batch 1: lighter home, clearer text (design review, Dec 2026) ---------- */
+.send { gap: 8px; }
+.pill.big { min-height: 44px; padding: 8px 16px; font-size: .92rem; display: inline-flex; align-items: center; gap: 6px; }
+.pill.big svg { width: 18px; height: 18px; margin: 0; }
+.pill.wa { background: var(--leaf); color: var(--on-leaf); border-color: var(--leaf); }
+.pill.big.more { border-color: var(--line); color: var(--ink); font-weight: 600; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; width: 100%; }
+.way { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 76px; justify-content: center; border: 1px solid var(--line); background: var(--paper); border-radius: 14px; font-weight: 600; font-size: .9rem; color: var(--ink); }
+.way svg { width: 24px; height: 24px; color: var(--leaf); }
+.nextp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
+.nextp .np-l { color: var(--muted); font-size: .8rem; }
+.nextp b { color: var(--leaf); font-variant-numeric: tabular-nums; }
+.nextp .np-in { color: var(--ink); }
+.nextp .np-all { margin-inline-start: auto; font-size: .84rem; min-height: 32px; }
+/* readability: the source line and small text darker; shaded words easy to spot */
+.nar, .src-link { color: color-mix(in srgb, var(--ink) 72%, var(--paper)); }
+.src-link { font-size: .92rem; min-height: 40px; }
+.matn .g { text-decoration: none; background: linear-gradient(transparent 66%, color-mix(in srgb, var(--gold) 26%, transparent) 66%); border-radius: 2px; }
+.ghint { margin: 2px 0 0; font-size: .84rem; color: var(--gold); text-align: center; }
+.ghint::before { content: "✦ "; }
+.cv { position: relative; }
+.cv canvas { position: relative; z-index: 1; }
+.ghost-box { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ghost-box svg { width: 100%; height: 100%; opacity: .2; }
+.ghost-tag { position: absolute; top: 6px; inset-inline-start: 50%; transform: translateX(50%); background: var(--surface); border: 1px dashed var(--gold); color: var(--gold); border-radius: 999px; padding: 2px 12px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+html[dir="ltr"] .ghost-tag { transform: translateX(-50%); }
+.done svg.grow { width: 180px; height: 135px; }
+.grow .new-root { stroke-dasharray: 1; stroke-dashoffset: 1; animation: root-in .9s .15s ease-out forwards; }
+@keyframes root-in { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .grow .new-root { animation: none; stroke-dashoffset: 0; } }
+.set-wrap { position: relative; }
+.aa.gear { display: grid; place-items: center; padding: 0; width: 44px; height: 44px; }
+.aa.gear svg { width: 21px; height: 21px; }
+.menu { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 30; width: 250px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 6px; }
+.mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px; font-size: .92rem; }
+.mrow + .mrow { border-top: 1px solid var(--line); }
+.mseg { display: inline-flex; gap: 4px; }
+.mseg button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 9px; min-height: 36px; padding: 0 10px; font-size: .86rem; }
+.mseg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.packet h3 { font-size: 1.08rem; line-height: 1.35; }
+.packet .ex { margin: 0; font-family: var(--font-text); font-size: .98rem; line-height: 1.75; color: color-mix(in srgb, var(--ink) 70%, var(--paper)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.grid { align-items: stretch; }
+.tree-layout > * { min-width: 0; }
+.myname > * { min-width: 0; } .myname input { width: 100%; }

@@ -11,10 +11,22 @@ import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
 import { canRecord, voiceHtml, wireVoice } from './voice.js';
 import { shareImage } from '../storyimage.js';
 import { storyBlob, storyFonts } from '../draw/story.js';
-import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, copyText, sourceLine } from './parts.js';
+import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, sendWays, copyText, sourceLine } from './parts.js';
 
 const $ = id => document.getElementById(id);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The first few deeds show a root growing on a small tree; after that a quiet check mark.
+const CHEER = 'athar.cheer';
+function cheer() {
+  try { const n = Number(localStorage.getItem(CHEER) || 0); if (n >= 3) return false; localStorage.setItem(CHEER, String(n + 1)); return true; } catch { return false; }
+}
+const ROOT_GROW = `<svg class="grow" viewBox="0 0 200 150" aria-hidden="true">
+  <path d="M100 140 C100 110 100 90 100 70" stroke="var(--bark)" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M100 140 C85 144 74 146 62 148" stroke="var(--bark)" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M100 100 C84 90 76 80 70 66 M100 88 C114 80 122 70 128 58" stroke="var(--bark)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <ellipse cx="70" cy="62" rx="10" ry="6" fill="var(--leaf)" transform="rotate(-30 70 62)"/><ellipse cx="128" cy="54" rx="10" ry="6" fill="var(--leaf-2)" transform="rotate(25 128 54)"/>
+  <path class="new-root" d="M100 140 C112 145 124 147 140 149" stroke="var(--gold)" stroke-width="4" stroke-linecap="round" fill="none" pathLength="1"/>
+</svg>`;
 const SAVED = tr('حُفظت الصورة في جهازك. إن لم تجدها، اضغط مطوّلاً على الصورة واختر الحفظ.', 'The image is saved on your device. If you can’t find it, long-press the image and choose save.');
 
 let deps, onChange = () => {};
@@ -122,17 +134,18 @@ function view(step) {
       <p class="pre">${tr('لا عدّاد ينقطع ولا شيء يفوتك.', 'No streak to break, nothing to miss.')}</p>
       <div class="actions"><button type="button" class="btn ghost" data-act="close">${tr('إغلاق', 'Close')}</button></div></div>`;
 
-    case 'medone': return head(tr('تمّ', 'Done')) + `<div class="body"><div class="done">${ICON_DONE}
+    case 'medone': { const grow = cheer(); return head(tr('تمّ', 'Done')) + `<div class="body"><div class="done">${grow ? ROOT_GROW : ICON_DONE}
       <h3 id="sheet-title">${tr('تقبّل الله منك', 'May Allah accept it from you')}</h3>
-      <p>${tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
-      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
+      <p>${grow ? tr('نبت لشجرتك جذر جديد. أرسلها، وكل من يعمل بها تطلع له ورقة.', 'A new root grew on your tree. Send it: everyone who acts on it grows a leaf.') : tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
+      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`; }
 
     case 'share': return head(`${tr('إرسال بذرة', 'Send seed')} ${pad(cur + 1)}`) + `<div class="body">
       <h3 id="sheet-title">${tr('هكذا تصل بذرتك', 'How your seed arrives')}</h3>
       <div class="card-prev"><h4>${esc(s.title)}</h4>${matn(s)}
         <div class="base"><span class="mark">${ICON_MARK}${tr('سلسلة الأثر', 'Athar Chain')}</span>${stamp(s)}</div></div>
       <p class="tiny">${tr('يصل النص كاملاً داخل المحادثة مع الرابط.', 'The full text arrives in the chat, with the link.')}</p>
-      <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}<button type="button" class="btn ghost" data-act="story">${tr('صورة للستوري', 'Story image')}</button></div>
+      <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}</div>
+      ${sendWays(cur, deps.canVoice)}
       ${greetFor(s, hijriParts(deps.now())) ? `<button type="button" class="btn season" data-act="season">${tr('بطاقة', 'Card:')} «${esc(greetFor(s, hijriParts(deps.now())))}»</button>` : ''}
       <div class="linkbox"><code id="link">${esc(linkOf(cur))}</code><button type="button" class="btn small ghost" data-act="copy-link">${tr('نسخ الرابط', 'Copy link')}</button></div></div>`;
 
@@ -371,6 +384,6 @@ export function bindSheet(d, changed) {
     const b = e.target.closest('[data-send]'); if (!b) return;
     const i = Number(b.dataset.i);
     if (b.dataset.send === 'copy') { passed(i); return withCode(() => copyText(linkOf(i), b)); }
-    openSheet(i, b.dataset.send === 'snap' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
+    openSheet(i, b.dataset.send === 'snap' || b.dataset.send === 'story' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
   });
 }

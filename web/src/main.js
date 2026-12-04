@@ -5,9 +5,9 @@ import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
 import { openSheet, bindSheet, setSender, refreshLinks, openReview } from './views/sheet.js';
 import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
-import { setMeanings, meaningOf } from './views/parts.js';
+import { setMeanings, meaningOf, gHintDone } from './views/parts.js';
 import { canRecord } from './views/voice.js';
-import { placeOf, zoneOf } from './place.js';
+import { placeOf, zoneOf, cityLabel } from './place.js';
 import { esc, ar } from './util.js';
 import { createBackend, visiblePeople } from './backend.js';
 import { setShareCode } from './share.js';
@@ -140,16 +140,32 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
 new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 // Large text for those who need it, remembered on this phone.
-const bigBtn = $('big');
-const applyBig = () => { document.documentElement.classList.toggle('big', store.big()); bigBtn.setAttribute('aria-pressed', store.big()); bigBtn.textContent = store.big() ? tr('أ أ', 'A A') : tr('أ', 'A'); };
-$('lang').addEventListener('click', () => switchLang(isEn() ? 'ar' : 'en'));
-bigBtn.addEventListener('click', () => { store.setBig(!store.big()); applyBig(); repaint(); });
+// One settings button: text size, language, city.
+const applyBig = () => document.documentElement.classList.toggle('big', store.big());
+const setBtn = $('set'), menu = $('menu');
+const seg = (k, opts, cur) => `<span class="mseg">${opts.map(([v, label]) => `<button type="button" data-${k}="${v}" aria-pressed="${v === cur}">${label}</button>`).join('')}</span>`;
+function renderMenu() {
+  menu.innerHTML = `<div class="mrow"><span>${tr('حجم الخط', 'Text size')}</span>${seg('size', [['n', tr('عادي', 'Normal')], ['b', tr('كبير', 'Large')]], store.big() ? 'b' : 'n')}</div>
+    <div class="mrow"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'عربي'], ['en', 'English']], isEn() ? 'en' : 'ar')}</div>
+    ${deps.place?.pick ? `<div class="mrow"><span>${tr('المدينة', 'City')}</span><button type="button" class="linkish" data-city>${esc(cityLabel(deps.place.city))}</button></div>` : ''}`;
+}
+const openMenu = on => { renderMenu(); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); };
+setBtn.addEventListener('click', () => openMenu(menu.hidden));
+menu.addEventListener('click', e => {
+  const s = e.target.closest('[data-size]'), l = e.target.closest('[data-lang]');
+  if (s) { store.setBig(s.dataset.size === 'b'); applyBig(); renderMenu(); repaint(); }
+  if (l && l.dataset.lang !== (isEn() ? 'en' : 'ar')) switchLang(l.dataset.lang);
+  if (e.target.closest('[data-city]')) openMenu(false);
+});
+document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.set-wrap')) openMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { openMenu(false); setBtn.focus(); } });
 applyBig();
 
 document.addEventListener('click', e => {
   const nav = e.target.closest('[data-go]'); if (nav) { $('toast').classList.remove('on'); return go(nav.dataset.go); }
   const word = e.target.closest('button.g');
   if (word) {
+    gHintDone();
     // A word's meaning opens under its text; tapping it again closes it.
     const m = meaningOf(word.dataset.ref, Number(word.dataset.g)), p = word.closest('.matn'), open = p.nextElementSibling?.classList.contains('tip') && p.nextElementSibling.dataset.k === word.dataset.g;
     p.parentElement.querySelectorAll('.tip').forEach(t => t.remove());

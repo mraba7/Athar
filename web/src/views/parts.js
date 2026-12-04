@@ -20,10 +20,16 @@ export const ICON_SPROUT = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d=
 
 export const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>';
 export const ICON_MIC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.900V21h2v-2.100A7 7 0 0 0 19 12z"/></svg>';
+export const ICON_WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm0 18.200a8.200 8.200 0 0 1-4.200-1.150l-.300-.180-3 .800.800-2.900-.200-.300A8.200 8.200 0 1 1 12 20.200zm4.500-6.100c-.250-.120-1.450-.720-1.680-.800-.220-.080-.390-.120-.550.120-.160.250-.630.800-.770.960-.140.170-.280.190-.530.060a6.700 6.700 0 0 1-3.300-2.900c-.250-.430.250-.400.720-1.330.080-.170.040-.300-.020-.430-.060-.120-.550-1.330-.760-1.820-.200-.480-.400-.410-.550-.420h-.470a.900.900 0 0 0-.650.300 2.700 2.700 0 0 0-.850 2c0 1.180.860 2.330.980 2.490.120.160 1.700 2.600 4.120 3.640 1.530.660 2.130.720 2.900.600.470-.070 1.450-.590 1.650-1.170.200-.570.200-1.060.140-1.170-.060-.100-.220-.160-.470-.280z"/></svg>';
+export const ICON_SNAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 0 5 2.200 5 5v2.500l1.800-.400c.500 0 .700.700.200 1l-2 1c.600 1.800 2 3 3.600 3.400-.300.800-1.500 1-2.600 1.200l-.300 1.300-1.900-.200c-1 .100-2 1.200-3.800 1.200s-2.800-1.100-3.800-1.200l-1.900.200-.300-1.300C4.900 17.300 3.700 17.100 3.400 16.300 5 15.900 6.400 14.700 7 12.900l-2-1c-.500-.300-.300-1 .200-1l1.800.400V8c0-2.800 2-5 5-5z"/></svg>';
+export const ICON_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M9 15l2-2 2 2 2-3"/></svg>';
+export const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg>';
+export const ICON_GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.500v2.200M12 19.300v2.200M4.600 4.600l1.600 1.600M17.800 17.800l1.600 1.600M2.500 12h2.200M19.300 12h2.200M4.600 19.400l1.600-1.600M17.800 6.200l1.600-1.600"/></svg>';
 export const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 export const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 
-export const stamp = s => `<span class="stamp ${isQ(s) ? 'q' : ''}">${isQ(s) ? esc(s.sura) + ' ' + ar(s.ayah) : esc(s.en?.srcShort ?? s.src)}</span>`;
+const SHORT_AR = { 'رواه البخاري': 'البخاري', 'رواه مسلم': 'مسلم' };
+export const stamp = s => `<span class="stamp ${isQ(s) ? 'q' : ''}">${isQ(s) ? esc(s.sura) + ' ' + ar(s.ayah) : esc(s.en?.srcShort ?? SHORT_AR[s.src] ?? s.src)}</span>`;
 
 /**
  * The seed's text as shown on a page: ayah in ornate brackets, hadith as is. Words that have
@@ -33,6 +39,9 @@ let MEANINGS = null;
 /** Sourced word meanings, loaded once at start: { ref: [{ w, m, src }] }. */
 export const setMeanings = m => { MEANINGS = m; };
 export const meaningOf = (ref, k) => MEANINGS?.[ref]?.[k] ?? null;
+const GHINT = 'athar.ghint';
+export const gHintSeen = () => { try { return localStorage.getItem(GHINT) === '1'; } catch { return true; } };
+export const gHintDone = () => { try { localStorage.setItem(GHINT, '1'); } catch { /* ignore */ } document.querySelectorAll('.ghint').forEach(p => p.remove()); };
 
 export function matn(s, cls = '', meanings = MEANINGS) {
   let body = isQ(s) ? '﴿' + esc(s.text) + '﴾' : esc(s.text);
@@ -41,7 +50,9 @@ export function matn(s, cls = '', meanings = MEANINGS) {
     if (at >= 0) body = body.slice(0, at) + `<button type="button" class="g" data-ref="${esc(s.ref)}" data-g="${k}">${w}</button>` + body.slice(at + w.length);
   });
   const arAttr = isEn() ? ' lang="ar" dir="rtl"' : '';
-  return `<p class="matn ${isQ(s) ? 'q' : ''} ${cls}"${arAttr}>${body}</p>` + (isEn() && s.en?.tr ? trBlock(s.en.tr, s.en.trBy) : '');
+  // Until the first word is opened, say once under the text that shaded words explain themselves.
+  const hint = body.includes('class="g"') && !gHintSeen() ? `<p class="ghint">${tr('الكلمات المظلّلة لها شرح، اضغط عليها.', 'Shaded words have a meaning: tap one.')}</p>` : '';
+  return `<p class="matn ${isQ(s) ? 'q' : ''} ${cls}"${arAttr}>${body}</p>` + hint + (isEn() && s.en?.tr ? trBlock(s.en.tr, s.en.trBy) : '');
 }
 /** A published English translation under the Arabic, with whose translation it is. */
 export const trBlock = (text, by) => `<p class="tr" lang="en" dir="ltr">${esc(text)}<span class="tr-by">— ${esc(by)}</span></p>`;
@@ -58,18 +69,22 @@ export function packet(seeds, i, did, badge) {
   return `<button type="button" class="packet ${did ? 'did' : ''}" data-seed="${i}" style="--c:var(${c.c})">
     <span class="meta"><span class="cat">${c.one}</span>${did ? `<span class="did-mark">${tr('عملت بها اليوم', 'Done today')}</span>` : `<span>${pad(i + 1)}</span>`}</span>
     <h3>${esc(s.title)}</h3>
+    <p class="ex"${isEn() ? ' lang="ar" dir="rtl"' : ''}>${esc(s.text.replace(/[«»]/g, ''))}</p>
     <span class="foot">${stamp(s)}${b ? `<span class="badge">${esc(b)}</span>` : ''}</span>
   </button>`;
 }
 
 /** The always-visible sending row. */
 export function sendRow(seeds, i, voice = false) {
-  return `<div class="send"><span>${tr('أرسلها:', 'Send it:')}</span>
-    <a class="pill" data-wa="${i}" href="${waHref(seeds[i], linkOf(i))}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}</a>
-    ${voice ? `<button type="button" class="pill" data-send="voice" data-i="${i}">${ICON_MIC}${tr('صوتية', 'Voice')}</button>` : ''}
-    <button type="button" class="pill" data-send="snap" data-i="${i}">${tr('سناب', 'Snapchat')}</button>
-    <button type="button" class="pill" data-send="copy" data-i="${i}">${tr('نسخ الرابط', 'Copy link')}</button>
-    <button type="button" class="pill more" data-send="more" data-i="${i}">${tr('المزيد', 'More')}</button></div>`;
+  return `<div class="send">
+    <a class="pill big wa" data-wa="${i}" href="${waHref(seeds[i], linkOf(i))}" target="_blank" rel="noopener">${ICON_WA}${tr('أرسلها بالواتساب', 'Send on WhatsApp')}</a>
+    <button type="button" class="pill big more" data-send="more" data-i="${i}">${tr('طرق أخرى', 'Other ways')}</button></div>`;
+}
+
+/** Every other way to send, shown in the share sheet. */
+export function sendWays(i, voice = false) {
+  const b = (k, icon, label) => `<button type="button" class="way" data-send="${k}" data-i="${i}">${icon}<span>${label}</span></button>`;
+  return `<div class="ways">${b('snap', ICON_SNAP, tr('سناب', 'Snapchat'))}${voice ? b('voice', ICON_MIC, tr('رسالة صوتية', 'Voice message')) : ''}${b('story', ICON_IMG, tr('صورة للستوري', 'Story image'))}${b('copy', ICON_LINK, tr('نسخ الرابط', 'Copy link'))}</div>`;
 }
 
 /** Copy text and flash the button's label; says so plainly when the browser refuses. */

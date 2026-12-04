@@ -54,6 +54,7 @@ with sync_playwright() as p:
     r.goto(f'{B}/s/07/?c={ca}'); r.wait_for_selector('#sheet .from')
     print('6 recipient returning sees:', r.inner_text('#sheet .from'))
     cr = code_of(r)
+    r.click('#sheet [data-send=more]'); r.wait_for_timeout(300)
     r.click('#sheet [data-send=copy]'); r.wait_for_timeout(500)
     c = person(b, intro_seen=False)
     c.goto(f'{B}/s/07/?c={cr}'); c.wait_for_selector('#sheet .from')
