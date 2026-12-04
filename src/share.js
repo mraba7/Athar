@@ -15,7 +15,8 @@ export function setShareCode(code) { shareCode = code || ''; }
 
 /** Share link of a seed: its static page, plus the sender's code when there is one. */
 export function linkOf(seedIndex, code = shareCode) {
-  const page = `https://${SITE}/s/${String(seedIndex + 1).padStart(2, '0')}/`;
+  // English readers share the English page: its link preview is in English.
+  const page = `https://${SITE}/s/${String(seedIndex + 1).padStart(2, '0')}/${isEn() ? 'en/' : ''}`;
   return code ? `${page}?c=${encodeURIComponent(code)}` : page;
 }
 
@@ -26,11 +27,14 @@ export function waText(seed, link) {
     : `${seed.text}\n${seed.nar} · ${srcLabel(seed)}`;
   if (isEn()) {
     const t = seed.en?.tr ? `\n\n“${seed.en.tr}” (${seed.en.trBy})` : '';
-    return `A seed from Athar Chain 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}${link.includes('?') ? '&' : '?'}lang=en`;
+    return `A seed from Athar Chain 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}`;
   }
   return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\nاعمل بها ثم أكّد من هنا:\n${link}`;
 }
 
+/** Telegram and X carry the title and the link (X is too short for a whole hadith). */
+export const tgHref = (seed, link) => `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(`${seed.title} 🌱`)}`;
+export const xHref = (seed, link) => `https://x.com/intent/post?text=${encodeURIComponent(`${seed.title} 🌱`)}&url=${encodeURIComponent(link)}`;
 export const waHref = (seed, link) => `https://wa.me/?text=${encodeURIComponent(waText(seed, link))}`;
 
 // Greeting cards: in these Hijri days, a seed of the season can be sent as a greeting.

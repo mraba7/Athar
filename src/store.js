@@ -9,7 +9,7 @@ const K = {
   code: 'athar.code', name: 'athar.name', received: 'athar.received', tree: 'athar.tree',
   deeds: 'athar.deeds', acted: 'athar.acted', city: 'athar.city', big: 'athar.big', reciter: 'athar.reciter',
   wird: 'athar.wird', review: 'athar.review', shown: 'athar.shown', push: 'athar.push',
-  favs: 'athar.favs', daily: 'athar.daily', count: 'athar.count', install: 'athar.install', visits: 'athar.visits',
+  theme: 'athar.theme', favs: 'athar.favs', daily: 'athar.daily', count: 'athar.count', install: 'athar.install', visits: 'athar.visits',
 };
 const DAILY_SLOTS = ['fajr', 'asr', 'maghrib', 'sleep'];
 const RECITERS = ['sudais', 'shuraym'];
@@ -97,6 +97,9 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     setSeenLeaves(keys) { write(K.shown, JSON.stringify(keys.slice(-3000))); },
 
     /** Whether this phone asked for notifications ('' never, 'on', 'off'). */
+    /** 'light', 'dark' or '' (follow the phone). */
+    theme: () => { const t = read(K.theme); return t === 'light' || t === 'dark' ? t : ''; },
+    setTheme(t) { write(K.theme, t === 'light' || t === 'dark' ? t : ''); },
     /** Saved seeds (no limit, newest first). */
     favs: () => { const f = readJson(K.favs, []); return Array.isArray(f) ? f.filter(Number.isInteger) : []; },
     toggleFav(i) { const f = this.favs(), on = !f.includes(i); write(K.favs, JSON.stringify(on ? [i, ...f] : f.filter(x => x !== i))); return on; },

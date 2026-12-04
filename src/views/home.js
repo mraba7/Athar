@@ -26,6 +26,30 @@ function dateLine(date) {
 const clock = (d, tz) => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d); } catch { return ''; } };
 
 let showTimes = false, showSteps = false;
+// Seasons announced a week ahead, by the Umm al-Qura calendar: [key, Hijri month, day, extra seed titles].
+const SEASONS = [['رمضان', 9, 1, ['الثلث الأخير من الليل', 'ولو بشق تمرة']], ['٩ ذي الحجة', 12, 9, []], ['١٠ محرم', 1, 10, []]];
+const SEASON_NAME = { 'رمضان': ['رمضان', 'Ramadan'], '٩ ذي الحجة': ['يوم عرفة', 'the Day of Arafah'], '١٠ محرم': ['يوم عاشوراء', 'the Day of Ashura'] };
+/** The season starting within the next seven days → { key, days, idx } or null. */
+function comingSeason(seeds, date) {
+  for (let k = 1; k <= 7; k++) {
+    const d = new Date(date); d.setDate(d.getDate() + k);
+    const h = hijriParts(d); if (!h) return null;
+    const s = SEASONS.find(x => x[1] === h.m && x[2] === h.d);
+    if (s) {
+      const idx = seeds.map((x, i) => i).filter(i => seeds[i].season === s[0] || s[3].includes(seeds[i].arTitle ?? seeds[i].title));
+      return { key: s[0], days: k, idx };
+    }
+  }
+  return null;
+}
+const daysLeft = n => (isEn() ? plural(n, 'day', 'days') : n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${ar(n)} أيام`);
+function seasonCard(seeds, c) {
+  const [arN, enN] = SEASON_NAME[c.key];
+  return `<section class="season-card"><span class="moon" aria-hidden="true"></span>
+    <h2>${isEn() ? `${daysLeft(c.days)} until ${enN}` : `باقي ${daysLeft(c.days)} على ${arN}`}</h2>
+    <p>${tr('بذور الموسم جاهزة، أرسلها قبل دخوله. (حسب تقويم أم القرى)', 'The season’s seeds are ready: send them before it begins. (Umm al-Qura calendar)')}</p>
+    <div class="season-seeds">${c.idx.map(i => `<button type="button" data-seed="${i}">${esc(seeds[i].title)}</button>`).join('')}</div></section>`;
+}
 const SHARE_ICON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 /** "Keep Athar Chain on your screen": from the second day of visits until installed or dismissed. */
 function installCard() {
@@ -89,6 +113,8 @@ export function renderHome(root, deps) {
   const $ = id => root.querySelector('#' + id);
   const date = now(), dayNum = Math.floor(date.getTime() / 864e5), hijri = hijriParts(date);
   const real = ctxAt(date, place, prayerTimes, prayerSlot);
+  const season = comingSeason(seeds, date);
+  $('season').innerHTML = season && season.idx.length ? seasonCard(seeds, season) : '';
   $('install').innerHTML = wantCard(store, deps.visits || 0) ? installCard() : '';
   const simOn = sim.day != null || sim.slot != null;
   const ctx = { day: sim.day ?? real.day, slot: sim.slot ?? real.slot, sim: simOn };
