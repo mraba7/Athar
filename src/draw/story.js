@@ -70,8 +70,15 @@ export function drawStory(canvas, card, link) {
   g.fillStyle = BG; g.fillRect(0, 0, STORY_W, STORY_H);
   g.direction = 'rtl'; g.textBaseline = 'alphabetic';
 
-  g.font = `600 44px ${F_UI}`; g.fillStyle = GOLD; g.textAlign = 'center';
-  g.fillText(card.label, CX, LABEL_Y, INNER);
+  g.textAlign = 'center';
+  if (card.greet) {
+    // A greeting card: the greeting large, in the wordmark's hand.
+    g.font = `700 104px ${F_MARK}`; g.fillStyle = '#F2D58A';
+    g.fillText(card.label, CX, LABEL_Y - 10, INNER);
+  } else {
+    g.font = `600 44px ${F_UI}`; g.fillStyle = GOLD;
+    g.fillText(card.label, CX, LABEL_Y, INNER);
+  }
   doubleRule(g, LABEL_Y + 28);
 
   // The text: as large as fits between the two rules, centred in the space it leaves.

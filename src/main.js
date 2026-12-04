@@ -2,11 +2,39 @@
 import { createStore } from './store.js';
 import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
-import { openSheet, bindSheet } from './views/sheet.js';
-import { renderTree, bindTree, drawMini } from './views/tree.js';
+import { openSheet, bindSheet, setSender, refreshLinks, openReview } from './views/sheet.js';
+import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
+import { setMeanings, meaningOf } from './views/parts.js';
+import { canRecord } from './views/voice.js';
+import { placeOf, zoneOf } from './place.js';
+import { esc, ar } from './util.js';
+import { createBackend, visiblePeople } from './backend.js';
+import { setShareCode } from './share.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const seeds = await (await fetch(new URL('../data/seeds.json', import.meta.url))).json();
-const deps = { seeds, store: createStore(), now: () => new Date() };
+// Word meanings, each from a named commentary. Missing or broken: texts show without them.
+try { setMeanings(await (await fetch(new URL('../data/meanings.json', import.meta.url))).json()); } catch { /* no meanings */ }
+
+// The server library is large, so it is fetched only when first needed.
+const loadSupabase = () => new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = new URL('../vendor/supabase.js', import.meta.url);
+  s.onload = () => resolve(globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_KEY,
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }));
+  s.onerror = () => reject(new Error('could not load the server library'));
+  document.head.append(s);
+});
+
+const store = createStore();
+const backend = createBackend({ url: SUPABASE_URL, key: SUPABASE_KEY, load: loadSupabase, store });
+setShareCode(store.code());
+const deps = {
+  seeds, store, backend, now: () => new Date(), codeReady,
+  place: placeOf(zoneOf(), store.city()),
+  canVoice: canRecord(),
+  setCity(c) { store.setCity(c); deps.place = placeOf(zoneOf(), c); renderAll(); },
+};
 const $ = id => document.getElementById(id);
 
 const mini = () => drawMini($('mini'), deps.store);
@@ -19,7 +47,55 @@ function route() {
     if (b.dataset.tab === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
-  if (page === 'my-tree') renderTree(); else requestAnimationFrame(mini);
+  if (page === 'my-tree') { renderTree(); growNew(); refreshTree(); } else requestAnimationFrame(mini);
+}
+
+/** My share code is known (or just arrived): use it in every link from now on. */
+function codeReady() {
+  if (!store.code()) return;
+  setShareCode(store.code());
+  renderHome(document, deps);
+  refreshLinks();
+}
+// Asked for when someone first shows interest in a seed, so plain visits create no account.
+// With the code comes my rough place (from the time zone), for «شخص من جدة» in other trees.
+const wantCode = () => {
+  if (!backend.enabled) return;
+  if (!store.code()) backend.code().then(c => { codeReady(); if (c) backend.place(deps.place); });
+  else backend.place(deps.place);
+};
+
+/** A short message at the bottom of the screen; `go` adds a button that opens a page. */
+let toastTimer = 0;
+function toast(text, go = '', label = '') {
+  const t = $('toast');
+  t.innerHTML = `<span>${esc(text)}</span>${go ? `<button type="button" class="linkish" data-go="${go}">${esc(label)}</button>` : ''}`;
+  t.classList.add('on'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 6000);
+}
+
+/** New leaves since I last looked: say so, and let them grow on the tree page. */
+function announceLeaves() {
+  const seen = new Set(store.seenLeaves());
+  const n = visiblePeople(store.people()).filter(p => p.stage !== 'bud' && !seen.has(p.key)).length;
+  if (!n) return;
+  if ($('v-tree').hidden) toast(n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${ar(n)} أوراق جديدة في شجرتك 🌱`, 'my-tree', 'شاهدها');
+  else growNew();
+}
+
+/** Fetch my tree (at most every half minute) and redraw only if it changed. */
+let treeAt = 0;
+async function refreshTree() {
+  if (!backend.enabled || Date.now() - treeAt < 30000) return;
+  treeAt = Date.now();
+  const before = JSON.stringify(store.people());
+  const people = await backend.tree(seeds.length);
+  if (!people) { treeAt = 0; return; }
+  if (JSON.stringify(people) !== before) {
+    renderHome(document, deps); mini();
+    if (!$('v-tree').hidden) renderTree();
+  }
+  announceLeaves();
 }
 const go = name => { if (location.hash !== '#' + name) location.hash = name; else route(); };
 
@@ -32,10 +108,30 @@ const repaint = () => { mini(); if (!$('v-tree').hidden) renderTree(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
 new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
+// Large text for those who need it, remembered on this phone.
+const bigBtn = $('big');
+const applyBig = () => { document.documentElement.classList.toggle('big', store.big()); bigBtn.setAttribute('aria-pressed', store.big()); bigBtn.textContent = store.big() ? 'أ أ' : 'أ'; };
+bigBtn.addEventListener('click', () => { store.setBig(!store.big()); applyBig(); repaint(); });
+applyBig();
+
 document.addEventListener('click', e => {
-  const nav = e.target.closest('[data-go]'); if (nav) return go(nav.dataset.go);
-  const start = e.target.closest('[data-start]'); if (start) return openSheet(Number(start.dataset.start), 'act');
-  const seed = e.target.closest('[data-seed]'); if (seed) return openSheet(Number(seed.dataset.seed), 'detail');
+  const nav = e.target.closest('[data-go]'); if (nav) { $('toast').classList.remove('on'); return go(nav.dataset.go); }
+  const word = e.target.closest('button.g');
+  if (word) {
+    // A word's meaning opens under its text; tapping it again closes it.
+    const m = meaningOf(word.dataset.ref, Number(word.dataset.g)), p = word.closest('.matn'), open = p.nextElementSibling?.classList.contains('tip') && p.nextElementSibling.dataset.k === word.dataset.g;
+    p.parentElement.querySelectorAll('.tip').forEach(t => t.remove());
+    p.querySelectorAll('.g.on').forEach(g => g.classList.remove('on'));
+    if (m && !open) {
+      word.classList.add('on');
+      p.insertAdjacentHTML('afterend', `<p class="tip" data-k="${word.dataset.g}"><b>${esc(m.w)}</b>: ${esc(m.m)}<span>${esc(m.src)}</span></p>`);
+    }
+    return;
+  }
+  if (e.target.closest('[data-review]')) return openReview();
+  if (e.target.closest('[data-city]')) return openSheet(null, 'city');
+  const start = e.target.closest('[data-start]'); if (start) { wantCode(); return openSheet(Number(start.dataset.start), 'act'); }
+  const seed = e.target.closest('[data-seed]'); if (seed) { wantCode(); return openSheet(Number(seed.dataset.seed), 'detail'); }
 });
 $('replay').addEventListener('click', () => openSheet(null, 'intro'));
 window.addEventListener('hashchange', route);
@@ -46,9 +142,22 @@ renderAll(); route();
 // later visits: ask once about yesterday's pledge.
 const shared = Number(document.querySelector('meta[name="athar-seed"]')?.content) - 1;
 const due = deps.store.duePledges();
-if (seeds[shared]) openSheet(shared, 'detail');
+// From a notification: «نعم» on a reminder (?did=7), or the reminder itself tapped (?ask=7).
+const q = new URLSearchParams(location.search), did = Number(q.get('did')) - 1, ask = Number(q.get('ask')) - 1;
+if (seeds[did] || seeds[ask]) history.replaceState(null, '', location.pathname + location.hash);
+if (seeds[did]) { store.answerPledge(did, true); backend.mark(did + 1, 1); backend.act(did + 1, 1); renderAll(); openSheet(did, 'medone'); }
+else if (seeds[ask]) openSheet(ask, 'ask');
+else if (seeds[shared]) {
+  openSheet(shared, 'detail');
+  // Arrived by someone's link (?c=code): tell the server, and say who sent it.
+  const from = new URLSearchParams(location.search).get('c');
+  backend.arrive(from, shared + 1).then(r => { if (r.linked) setSender(shared, r.from); wantCode(); });
+}
 else if (!deps.store.introSeen()) openSheet(null, 'intro');
 else if (due.length) openSheet(due[0], 'ask');
+
+// Someone who has shared before: bring their tree up to date, and say if it grew.
+if (store.code()) refreshTree(); else announceLeaves();
 
 // Offline use and home-screen install. Skipped where service workers are unavailable.
 try { navigator.serviceWorker?.register(new URL('../sw.js', import.meta.url)).catch(() => {}); } catch { /* refused in some embedded browsers */ }

@@ -1,12 +1,17 @@
-// The "now" page: one seed for this moment, a short list of what comes next, the tree strip.
+// The "now" page: one seed for this moment (by my prayer times when my place is known), my
+// daily وِرد, what comes next, how far this seed went, a review when one is due, the tree strip.
 import { ar, esc } from '../util.js';
 import { isQ, actLabel } from '../seeds.js';
-import { SLOTS, DAYS, slotLabel, nowCtx, hijriParts, timely } from '../time.js';
-import { matn, sourceLine, sendRow } from './parts.js';
+import { SLOTS, DAYS, slotLabel, hijriParts, timely, ctxAt } from '../time.js';
+import { prayerTimes, prayerSlot, currentPrayer, PRAYER_NAMES } from '../prayer.js';
+import { flag } from '../place.js';
+import { matn, sourceLine, sendRow, ICON_PIN } from './parts.js';
 
 const DAY_ORDER = [6, 0, 1, 2, 3, 4, 5];           // week starts on Saturday
 const LONG_TEXT = 260;                              // longer texts are clamped on the home card
+const REACH_TTL = 120000;                           // ask the server again after two minutes
 const sim = { day: null, slot: null };              // set while browsing another time
+const reachCache = new Map();                       // seed number → { at, r }
 
 function dateLine(date) {
   try {
@@ -15,19 +20,65 @@ function dateLine(date) {
     return DAYS[date.getDay()];
   }
 }
+const clock = (d, tz) => { try { return new Intl.DateTimeFormat('ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d); } catch { return ''; } };
 
-export function renderHome(root, { seeds, store, now }) {
+function ago(iso, now) {
+  const m = Math.max(0, Math.round((now - new Date(iso)) / 6e4));
+  if (m < 2) return 'الآن';
+  if (m < 60) return m <= 10 ? `قبل ${ar(m)} دقائق` : `قبل ${ar(m)} دقيقة`;
+  const h = Math.round(m / 60);
+  return h < 24 ? (h === 1 ? 'قبل ساعة' : h === 2 ? 'قبل ساعتين' : `قبل ${ar(h)} ساعات`) : 'قبل أيام';
+}
+
+/** The seed's reach box: people who acted on it, sent it, countries, and the latest city. */
+function reachHtml(r, now) {
+  if (!r || !r.acted) return '';
+  const flags = (r.flags || []).map(flag).join('');
+  return `<div class="reach-box"><div class="reach-h"><span>أثر هذه البذرة</span></div>
+    <ul class="nums"><li><b>${ar(r.countries || 1)}</b><span>${r.countries === 1 ? 'دولة' : 'دول'}</span></li><li><b>${ar(r.acted)}</b><span>عمل بها</span></li><li><b>${ar(r.sent)}</b><span>أرسلها</span></li></ul>
+    ${flags ? `<p class="flags" aria-label="الدول">${flags}</p>` : ''}
+    ${r.last?.city ? `<p class="last">آخر من عمل بها: شخص من <b>${esc(r.last.city)}</b> <span>· ${ago(r.last.at, now)}</span></p>` : ''}</div>`;
+}
+
+async function fillReach(root, deps, i) {
+  const box = root.querySelector('#reach'); if (!box || !deps.backend.enabled) return;
+  const n = i + 1, hit = reachCache.get(n), now = deps.now();
+  if (hit && now - hit.at < REACH_TTL) { box.innerHTML = reachHtml(hit.r, now); return; }
+  const r = await deps.backend.reach(n);
+  if (r) reachCache.set(n, { at: now, r });
+  const still = root.querySelector('#reach');
+  if (still && still.dataset.seed === String(i)) still.innerHTML = reachHtml(r, now);
+}
+
+export function renderHome(root, deps) {
+  const { seeds, store, now, place } = deps;
   const $ = id => root.querySelector('#' + id);
-  const date = now(), real = nowCtx(date), dayNum = Math.floor(date.getTime() / 864e5), hijri = hijriParts(date);
+  const date = now(), dayNum = Math.floor(date.getTime() / 864e5), hijri = hijriParts(date);
+  const real = ctxAt(date, place, prayerTimes, prayerSlot);
   const simOn = sim.day != null || sim.slot != null;
   const ctx = { day: sim.day ?? real.day, slot: sim.slot ?? real.slot, sim: simOn };
   const T = timely(seeds, ctx, dayNum, hijri), f = T.main[0], s = seeds[f.i], done = store.doneToday();
   const long = s.text.length > LONG_TEXT;
 
+  const city = place ? `<button type="button" class="city" data-city ${place.pick ? '' : 'disabled'}>${ICON_PIN}${esc(place.city)}</button>` : '';
   $('ctx-line').innerHTML = simOn
     ? `تعرض الآن وقتاً آخر: <b>${DAYS[ctx.day]} · ${slotLabel(ctx.slot)}</b>`
-    : `${esc(dateLine(date))} · <b>${slotLabel(ctx.slot)}</b>`;
+    : `${esc(dateLine(date))} · <b>${slotLabel(ctx.slot)}</b>${city ? ' ' + city : ''}`;
   $('back-now').hidden = !simOn;
+
+  // The five prayers of my place today, the current one marked.
+  const P = real.T;
+  $('times').innerHTML = P && !simOn ? `<ul class="times" aria-label="مواقيت الصلاة في ${esc(place.city)}">${Object.keys(PRAYER_NAMES).map(k =>
+    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>` : '';
+
+  // وِردي: the seeds I chose to keep daily; each opens its act step, so it counts like any other.
+  const wird = store.wird().filter(i => seeds[i]);
+  const wdone = wird.filter(i => done.has(i)).length;
+  $('wird').innerHTML = wird.length ? `<section class="card wird-card" aria-label="وِردي اليوم">
+    <div class="card-h"><h2>وِردي اليوم</h2><span class="muted">${ar(wdone)} من ${ar(wird.length)}</span></div>
+    <div class="prog"><i style="width:${(wdone / wird.length * 100).toFixed(0)}%"></i></div>
+    <ul class="wird">${wird.map(i => `<li><button type="button" data-start="${i}" class="${done.has(i) ? 'on' : ''}"><span class="ck" aria-hidden="true">✓</span><b>${esc(seeds[i].title)}</b><span class="muted">${done.has(i) ? 'تمّ اليوم' : actLabel(seeds[i])}</span></button></li>`).join('')}</ul>
+    ${wdone === wird.length ? '<p class="tiny">تمّ وِردك اليوم، تقبّل الله منك. يبدأ من جديد غداً، بلا عدّاد ينقطع.</p>' : ''}</section>` : '';
 
   $('today').innerHTML = `<p class="lbl">بذرة هذا الوقت · ${esc(f.why)}</p>
     <h2>${esc(s.title)}</h2>
@@ -35,7 +86,15 @@ export function renderHome(root, { seeds, store, now }) {
     ${matn(s, long ? 'long' : '')}
     <button type="button" class="src-link" data-seed="${f.i}">${long ? 'اقرأها كاملة · ' : ''}${isQ(s) ? sourceLine(s) : esc(s.nar) + ' · ' + esc(s.src)}</button>
     <div class="actions"><button type="button" class="btn" data-start="${f.i}">${done.has(f.i) ? 'عملت بها اليوم، أعدها' : actLabel(s)}</button></div>
-    ${sendRow(seeds, f.i)}`;
+    ${sendRow(seeds, f.i, deps.canVoice)}
+    <div id="reach" data-seed="${f.i}"></div>`;
+  fillReach(root, deps, f.i);
+
+  // Review: seeds I acted on, asked again after three days (two weeks once answered right).
+  const due = store.dueReviews().filter(i => seeds[i]?.q);
+  $('review').innerHTML = due.length ? `<section class="card review-card" aria-label="راجع بذورك">
+    <h2>راجع بذورك</h2><p class="pre">${due.length === 1 ? 'بذرة عملت بها' : `${ar(Math.min(due.length, 3))} بذور عملت بها`}. دقيقة وحدة وتثبت في ذاكرتك.</p>
+    <button type="button" class="btn" data-review>ابدأ المراجعة</button></section>` : '';
 
   const next = T.main.slice(1).concat(T.tomorrow).slice(0, 4);
   $('next').innerHTML = (next.length
@@ -49,8 +108,8 @@ export function renderHome(root, { seeds, store, now }) {
   $('days').innerHTML = DAY_ORDER.map(d =>
     `<button type="button" class="chip ${d === real.day ? 'now' : ''}" data-day="${d}" aria-pressed="${d === ctx.day}">${seeds.some(x => x.days?.includes(d)) ? '<span class="mark"></span>' : ''}${DAYS[d]}</button>`).join('');
 
-  const people = store.people().length;
-  $('mini-count').textContent = people ? `شجرتك: ${ar(people)} ورقة` : 'شجرتك تبدأ بأول بذرة ترسلها';
+  const leaves = store.people().filter(p => p.stage !== 'bud').length, deeds = store.deeds();
+  $('mini-count').textContent = leaves ? `شجرتك: ${ar(leaves)} ورقة` : deeds ? 'بدأت شجرتك من أعمالك' : 'شجرتك تبدأ بأول عمل';
 
   const dl = $('done-line');
   dl.hidden = !done.size;
@@ -59,7 +118,7 @@ export function renderHome(root, { seeds, store, now }) {
 
 /** Wire the time browser once. `rerender` redraws the home page. */
 export function bindHome(root, deps, rerender) {
-  const real = () => nowCtx(deps.now());
+  const real = () => ctxAt(deps.now(), deps.place, prayerTimes, prayerSlot);
   root.querySelector('#slots').addEventListener('click', e => {
     const b = e.target.closest('[data-slot]'); if (!b) return;
     sim.slot = b.dataset.slot; sim.day ??= real().day; rerender();

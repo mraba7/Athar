@@ -11,10 +11,13 @@
 <meta property="og:description" content="«أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ تَعَالَى أَدْوَمُهَا وَإِنْ قَلَّ»">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://mraba7.github.io/Athar/s/19/">
-<meta property="og:image" content="https://mraba7.github.io/Athar/icons/icon-512.png">
+<meta property="og:image" content="https://mraba7.github.io/Athar/og/19.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="القليل الدائم · سلسلة الأثر">
 <meta property="og:site_name" content="سلسلة الأثر">
 <meta property="og:locale" content="ar_SA">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1F6A45">
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
@@ -31,6 +34,7 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V15" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M16 17C7 17 4 11 4 5c8 0 12 4 12 12z" fill="var(--leaf)"/><path d="M16 21c7 0 11-4 11-10-7 0-11 4-11 10z" fill="var(--leaf-2)"/></svg>
     سلسلة الأثر
   </div>
+  <button type="button" class="aa" id="big" aria-pressed="false" aria-label="تكبير الخط">أ</button>
   <nav class="tabs" aria-label="أقسام الموقع">
     <button type="button" data-go="seeds" data-tab="seeds">الآن</button>
     <button type="button" data-go="library" data-tab="library">المكتبة</button>
@@ -43,9 +47,12 @@
     <div class="col home">
       <div>
         <p class="kicker" id="ctx-line"></p>
+        <div id="times"></div>
         <p class="done-line" id="done-line" hidden></p>
       </div>
+      <div id="wird"></div>
       <article class="today" id="today" aria-label="بذرة هذا الوقت"></article>
+      <div id="review"></div>
       <div id="next"></div>
       <button type="button" class="strip" data-go="my-tree">
         <canvas id="mini" aria-hidden="true"></canvas>
@@ -105,6 +112,8 @@
     شجرتي
   </button>
 </nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div></div>
 

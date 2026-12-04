@@ -65,3 +65,35 @@ export function timely(seeds, ctx, dayNum, hijri) {
     : [];
   return { main, tomorrow };
 }
+
+/**
+ * The moment's weekday and slot: from the prayer times of my place when it is known,
+ * otherwise from the clock (nowCtx). Before Fajr the night still belongs to the day before.
+ * → { day, slot, T } where T is the day's prayer times (or null).
+ */
+export function ctxAt(date, place, prayerTimes, prayerSlot) {
+  if (!place) return { ...nowCtx(date), T: null };
+  const hijri = hijriParts(date), T = prayerTimes(place, date, hijri?.m === 9);
+  const { slot, prevDay } = prayerSlot(T, date);
+  return { day: prevDay ? (date.getDay() + 6) % 7 : date.getDay(), slot, T };
+}
+
+/**
+ * When to remind me of a pledge, up to three choices: in an hour, then after the next prayers
+ * of the day (20 minutes after each), or evening hours when prayer times are unknown.
+ * → [{ label, at }] with `at` a Date.
+ */
+export function reminderChoices(now, T, names) {
+  const out = [{ label: 'بعد ساعة', at: new Date(now.getTime() + 36e5) }];
+  if (T) {
+    for (const k of ['dhuhr', 'asr', 'maghrib', 'isha']) {
+      const at = new Date(T[k].getTime() + 20 * 6e4);
+      if (at - now > 90 * 6e4 && out.length < 3) out.push({ label: `بعد ${names[k]}`, at });
+    }
+  } else {
+    const at3 = new Date(now.getTime() + 3 * 36e5), nine = new Date(now); nine.setHours(21, 0, 0, 0);
+    out.push({ label: 'بعد ٣ ساعات', at: at3 });
+    if (nine - at3 > 36e5) out.push({ label: 'الساعة ٩ مساءً', at: nine });
+  }
+  return out;
+}

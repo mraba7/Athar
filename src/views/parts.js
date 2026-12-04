@@ -17,10 +17,30 @@ export const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 export const ICON_DONE = '<svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><circle cx="40" cy="40" r="32" stroke="var(--leaf)" stroke-width="4"/><path d="M26 41l10 10 19-21" stroke="var(--leaf)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const ICON_SPROUT = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 74V40" stroke="var(--bark)" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M40 44C20 44 12 30 12 16c20 0 28 10 28 28z" fill="var(--leaf)"/><path d="M40 54c16 0 24-10 24-24-16 0-24 10-24 24z" fill="var(--gold)"/><path d="M22 74h36" stroke="var(--bark)" stroke-width="4" stroke-linecap="round"/></svg>';
 
+export const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>';
+export const ICON_MIC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.900V21h2v-2.100A7 7 0 0 0 19 12z"/></svg>';
+export const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+export const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+
 export const stamp = s => `<span class="stamp ${isQ(s) ? 'q' : ''}">${isQ(s) ? esc(s.sura) + ' ' + ar(s.ayah) : esc(s.src)}</span>`;
 
-/** The seed's text as shown on a page: ayah in ornate brackets, hadith as is. */
-export const matn = (s, cls = '') => `<p class="matn ${isQ(s) ? 'q' : ''} ${cls}">${isQ(s) ? '﴿' + esc(s.text) + '﴾' : esc(s.text)}</p>`;
+/**
+ * The seed's text as shown on a page: ayah in ornate brackets, hadith as is. Words that have
+ * a sourced meaning (meanings.json, keyed by the seed's ref) become buttons that explain them.
+ */
+let MEANINGS = null;
+/** Sourced word meanings, loaded once at start: { ref: [{ w, m, src }] }. */
+export const setMeanings = m => { MEANINGS = m; };
+export const meaningOf = (ref, k) => MEANINGS?.[ref]?.[k] ?? null;
+
+export function matn(s, cls = '', meanings = MEANINGS) {
+  let body = isQ(s) ? '﴿' + esc(s.text) + '﴾' : esc(s.text);
+  (meanings?.[s.ref] ?? []).forEach((m, k) => {
+    const w = esc(m.w), at = body.indexOf(w);
+    if (at >= 0) body = body.slice(0, at) + `<button type="button" class="g" data-ref="${esc(s.ref)}" data-g="${k}">${w}</button>` + body.slice(at + w.length);
+  });
+  return `<p class="matn ${isQ(s) ? 'q' : ''} ${cls}">${body}</p>`;
+}
 
 export const sourceLine = s => (isQ(s) ? ayahRef(s) : `${esc(s.nar)} · ${esc(srcLabel(s))}`);
 
@@ -39,9 +59,10 @@ export function packet(seeds, i, did, badge) {
 }
 
 /** The always-visible sending row. */
-export function sendRow(seeds, i) {
+export function sendRow(seeds, i, voice = false) {
   return `<div class="send"><span>أرسلها:</span>
-    <a class="pill" href="${waHref(seeds[i], linkOf(i))}" target="_blank" rel="noopener">واتساب</a>
+    <a class="pill" data-wa="${i}" href="${waHref(seeds[i], linkOf(i))}" target="_blank" rel="noopener">واتساب</a>
+    ${voice ? `<button type="button" class="pill" data-send="voice" data-i="${i}">${ICON_MIC}صوتية</button>` : ''}
     <button type="button" class="pill" data-send="snap" data-i="${i}">سناب</button>
     <button type="button" class="pill" data-send="copy" data-i="${i}">نسخ الرابط</button>
     <button type="button" class="pill more" data-send="more" data-i="${i}">المزيد</button></div>`;
