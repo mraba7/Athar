@@ -19,10 +19,10 @@ const count = (n, w) => isEn() ? plural(n, w[4], w[5]) : n === 1 ? w[0] : n === 
 
 const VIZ = {
   tree: { label: tr('شجرة', 'Tree'), draw: drawTree, words: ['ورقة واحدة', 'ورقتان', 'أوراق', 'ورقة', 'leaf', 'leaves'], hint: tr('اضغط أي ورقة لتعرف كيف وصلها الخير.', 'Tap any leaf to see how the good reached them.'),
-    cap: tr('كل شخص ورقة تكبر مع عمله. من مثل الشجرة الطيبة في سورة إبراهيم، آية ٢٤.', 'Each person is a leaf that grows with their deeds, after the parable of the good tree (Surah Ibrahim, 14:24).'),
+    cap: tr('كل شخص ورقة تكبر مع عمله. رسمٌ استلهامًا من مثل الشجرة الطيبة في سورة إبراهيم، آية ٢٤، وليس تفسيرًا لها.', 'Each person is a leaf that grows with their deeds, inspired by the parable of the good tree (Surah Ibrahim, 14:24), not an explanation of it.'),
     legend: [['--bark', tr('الجذور: أعمالك أنت', 'Roots: your own deeds')], ['--leaf', tr('ورقة: عمل بها', 'Leaf: acted on it')], ['--flower', tr('ثمرة: علّمها لغيره', 'Fruit: passed it on')]] },
   wheat: { label: tr('سنبلة', 'Wheat'), draw: drawWheat, words: ['حبة واحدة', 'حبتان', 'حبات', 'حبة', 'grain', 'grains'], hint: tr('اضغط أي حبة لتعرف كيف وصلها الخير.', 'Tap any grain to see how the good reached them.'),
-    cap: tr('كل بذرة أرسلتها سنبلة، وكل شخص حبة فيها. من مثل الحبة والسنابل في سورة البقرة، آية ٢٦١.', 'Each seed you sent is an ear, each person a grain in it, after the parable of the grain and its ears (Surah al-Baqarah, 2:261).'),
+    cap: tr('كل بذرة أرسلتها سنبلة، وكل شخص حبة فيها. رسمٌ استلهامًا من مثل الحبة والسنابل في سورة البقرة، آية ٢٦١، وليس تفسيرًا لها.', 'Each seed you sent is an ear, each person a grain in it, inspired by the parable of the grain and its ears (Surah al-Baqarah, 2:261), not an explanation of it.'),
     legend: [['--grain', tr('ذهبية: عمل بها', 'Golden: acted on it')], ['--date-2', tr('ناضجة: علّمها لغيره', 'Ripe: passed it on')]] },
   palm: { label: tr('نخلة', 'Palm'), draw: drawPalm, words: ['تمرة واحدة', 'تمرتان', 'تمرات', 'تمرة', 'date', 'dates'], hint: tr('اضغط أي تمرة لتعرف كيف وصلها الخير.', 'Tap any date to see how the good reached them.'),
     cap: tr('كل بذرة أرسلتها عذق، وكل شخص تمرة فيه. شبّه النبي ﷺ المسلم بالنخلة (متفق عليه).', 'Each seed you sent is a bunch, each person a date in it. The Prophet ﷺ likened the Muslim to the palm tree (agreed upon).'),
@@ -137,7 +137,8 @@ function side() {
     <h2 class="sec">${tr('بذور أرسلتها', 'Seeds you sent')}</h2>
     <ul class="mine">${groups(all).map(([i, ids]) => `<li><span class="t">${esc(allSeeds()[i].title)}</span><span class="n">${count(ids.length, v.words)}</span></li>`).join('')}</ul>
     <p class="note">${tr('هذه الأرقام تظهر لك أنت فقط. لا يوجد ترتيب عام ولا مقارنة بين المستخدمين.', 'Only you see these numbers. There is no public ranking and no comparing people.')}</p>
-    <div class="actions"><button type="button" class="btn ghost" data-go="seeds">${tr('أرسل بذرة جديدة', 'Send a new seed')}</button></div>${nameForm()}`;
+    <div class="actions"><button type="button" class="btn ghost" data-go="seeds">${tr('أرسل بذرة جديدة', 'Send a new seed')}</button></div>${nameForm()}
+    <p class="tiny center"><button type="button" class="linkish" data-recover>${tr('احفظ شجرتك برمز استرجاع', 'Keep your tree with a recovery key')}</button></p>`;
 }
 
 /** Redraw the whole page for the current drawing choice and data. */

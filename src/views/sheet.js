@@ -110,11 +110,14 @@ function view(step) {
       <li>${tr('مدينتك، من المنطقة الزمنية لجهازك أو من اختيارك. لا نستخدم موقع GPS أبدًا.', 'Your city, from your device’s time zone or your choice. We never use GPS.')}</li>
       <li>${tr('اسمك إن كتبته بنفسك.', 'Your name, only if you typed one.')}</li>
       <li>${tr('البذور التي فتحتها أو عملت بها أو أرسلتها، ومن وصلتك عن طريقه.', 'Seeds you opened, acted on or sent, and who they reached you through.')}</li>
-      <li>${tr('عنوان الإشعارات وأوقات التذكير إن فعّلتها، ومحفوظاتك ولغتك.', 'Your notification address and reminder times if you turned them on, your saved seeds and language.')}</li></ul>
+      <li>${tr('عنوان الإشعارات وأوقات التذكير إن فعّلتها، ومحفوظاتك ولغتك.', 'Your notification address and reminder times if you turned them on, your saved seeds and language.')}</li>
+      <li>${tr('بصمة رمز الاسترجاع إن طلبته، لا الرمز نفسه.', 'A fingerprint of your recovery key if you asked for one, never the key itself.')}</li></ul>
       <h4>${tr('ما لا نحفظه', 'What we never keep')}</h4>
       <p>${tr('رقم الجوال، والبريد، والموقع الدقيق، وجهات الاتصال، والتسجيلات الصوتية (تبقى في جهازك).', 'Phone number, email, exact location, contacts, voice recordings (they stay on your device).')}</p>
       <h4>${tr('من يرى ماذا', 'Who sees what')}</h4>
-      <p>${tr('شجرتك وأرقامها لا يراها غيرك. ومن تصله بذورك يرى اسمك إن كتبته، وإلا «شخص من مدينتك».', 'Only you see your tree and its numbers. People your seeds reach see your name if you set one, otherwise “someone in your city”.')}</p>
+      <p>${tr('شجرتك وأرقامها لا يراها غيرك. ومن تصله بذورك يرى اسمك إن كتبته، وإلا «شخص من مدينتك»، ويرى يوم وصولها له لا ساعته. والأعمال الخفية (الدعاء بظهر الغيب، والصدقة، والصيام، وقيام الليل) لا يُخبَر بها من أرسلها.', 'Only you see your tree and its numbers. People your seeds reach see your name if you set one, otherwise “someone in your city”, and the day it reached them, not the hour. Hidden deeds (praying for someone in their absence, charity, fasting, the night prayer) are never reported to the sender.')}</p>
+      <h4>${tr('الحفظ والحذف', 'Keeping and deleting')}</h4>
+      <p>${tr('تبقى بياناتك ما دمت تستخدم الموقع، وتُحذف كلها بزر الحذف تحت. البلاغات عن الأخطاء تبقى بلا اسم. ومزوّدو الاستضافة (GitHub وCloudflare وSupabase) يسجّلون عنوان الجهاز في سجلاتهم التقنية كأي موقع.', 'Your data stays while you use the site, and the button below deletes all of it. Error reports stay, without a name. The hosts (GitHub, Cloudflare, Supabase) log device addresses in their technical logs, as for any site.')}</p>
       <div class="actions"><button type="button" class="btn danger" data-act="delete-ask">${tr('احذف كل بياناتي', 'Delete all my data')}</button></div>
       <p class="tiny center" id="del-msg" role="status"></p></div>`;
 
@@ -189,6 +192,16 @@ function view(step) {
       <div class="actions"><button type="button" class="btn" data-act="print-now">${tr('اطبعها أو احفظها PDF', 'Print or save as PDF')}</button></div></div>`;
     }
 
+    case 'recover': return head(tr('رمز الاسترجاع', 'Recovery key')) + `<div class="body">
+      <h3 id="sheet-title">${tr('لا تضيع شجرتك', 'Don’t lose your tree')}</h3>
+      <p class="pre">${tr('الموقع ما يطلب تسجيل، فشجرتك محفوظة مع هذا الجوال. إذا غيّرت جوالك أو انمسحت بيانات المتصفح، ترجّعها بهذا الرمز.', 'There is no sign-up, so your tree lives with this phone. If you change phones or the browser’s data is cleared, this key brings it back.')}</p>
+      <div class="rec-box" id="rec-box"><button type="button" class="btn" data-act="rec-make">${tr('اعرض رمزي', 'Show my key')}</button></div>
+      <p class="tiny">${tr('احفظه في مكان آمن، ولا ترسله لأحد: من معه الرمز ياخذ شجرتك. كل رمز جديد يلغي اللي قبله.', 'Keep it somewhere safe and don’t share it: whoever has it takes your tree. Each new key cancels the one before.')}</p>
+      <h3 class="rec-h">${tr('عندك رمز من جوال ثاني؟', 'Have a key from another phone?')}</h3>
+      <div class="rec-in"><input id="rec-key" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="${tr('رمز الاسترجاع', 'Recovery key')}">
+        <button type="button" class="btn ghost" data-act="rec-use">${tr('استرجع', 'Restore')}</button></div>
+      <p class="tiny" id="rec-msg" role="status"></p></div>`;
+
     case 'adhkar-rem': {
       const rem = adhkarStore().rem(), able = canPush(deps.backend), noon = new Date(deps.now()); noon.setHours(12, 0, 0, 0);
       const clock = d => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit' }).format(d); } catch { return ''; } };
@@ -256,7 +269,8 @@ function view(step) {
     case 'medone': { const grow = cheer(); return head(tr('تمّ', 'Done')) + `<div class="body">${pending ? `<p class="undo" id="undo"><span>${tr('سُجّلت', 'Recorded')}</span><button type="button" data-act="undo">${tr('تراجع', 'Undo')}</button></p>` : ''}<div class="done">${grow ? ROOT_GROW : ICON_DONE}
       <h3 id="sheet-title">${tr('تقبّل الله منك', 'May Allah accept it from you')}</h3>
       <p>${grow ? tr('نبت لشجرتك جذر جديد. أرسلها، وكل من يعمل بها تطلع له ورقة.', 'A new root grew on your tree. Send it: everyone who acts on it grows a leaf.') : tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
-      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`; }
+      ${sendRow(deps.seeds, cur, deps.canVoice)}
+      ${!deps.store.daily().length ? `<p class="nudge">${tr('تبي نذكّرك ببذرة الوقت بكرة؟', 'Want a reminder of tomorrow’s seed?')} <button type="button" class="linkish" data-act="open-daily">${tr('ذكّرني', 'Remind me')}</button></p>` : ''}</div>`; }
 
     case 'share': return head(`${tr('إرسال بذرة', 'Send seed')} ${pad(cur + 1)}`) + `<div class="body">
       <h3 id="sheet-title">${tr('هكذا تصل بذرتك', 'How your seed arrives')}</h3>
@@ -459,6 +473,28 @@ function onClick(e) {
     }
     case 'pmine': case 'pall': printMine = act === 'pmine'; return show('print');
     case 'print-now': passed(cur); return printCard($('pcard'));
+    case 'rec-make': {
+      b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
+      return void deps.backend.recoveryKey().then(k => {
+        if (!k) { b.disabled = false; b.textContent = tr('اعرض رمزي', 'Show my key'); $('rec-msg').textContent = tr('تعذّر الآن. حاول بعد قليل.', 'Not possible right now. Try again shortly.'); return; }
+        const wa = `https://wa.me/?text=${encodeURIComponent(tr(`رمز استرجاع شجرتي في سلسلة الأثر: ${k}`, `My Daily Athar recovery key: ${k}`))}`;
+        $('rec-box').innerHTML = `<p class="rec-key" dir="ltr">${esc(k)}</p><div class="rec-acts"><button type="button" class="btn ghost small" data-act="rec-copy" data-k="${esc(k)}">${tr('انسخه', 'Copy')}</button>
+          <a class="btn ghost small" href="${wa}" target="_blank" rel="noopener">${tr('أرسله لنفسك بالواتساب', 'Send it to yourself on WhatsApp')}</a></div>`;
+      });
+    }
+    case 'rec-copy': return copyText(b.dataset.k, b, tr('نُسخ', 'Copied'));
+    case 'rec-use': {
+      const key = $('rec-key').value.trim(); if (key.replace(/[^A-Za-z0-9]/g, '').length < 12) { $('rec-msg').textContent = tr('الرمز ١٢ حرفًا ورقمًا.', 'The key has 12 letters and digits.'); return; }
+      b.disabled = true;
+      return void deps.backend.restore(key).then(c => {
+        b.disabled = false;
+        if (!c) { $('rec-msg').textContent = tr('الرمز غير صحيح. تأكد منه وحاول مرة ثانية.', 'That key is not right. Check it and try again.'); return; }
+        deps.store.setPeople?.([]);
+        $('rec-msg').textContent = tr('رجعت شجرتك ✓', 'Your tree is back ✓');
+        setTimeout(() => location.replace(location.pathname + '#my-tree'), 700);
+      });
+    }
+    case 'open-daily': return show('daily');
     case 'adhkar-rem-save': {
       const rem = adhkarStore().rem();
       $('sheet').querySelectorAll('.rem-row').forEach(r => {

@@ -35,7 +35,10 @@ export function drawWheat(cv, people, o) {
     if (seed == null) return;
     const fs = Math.max(11, Math.min(14, sc * .095));
     g.fillStyle = C.ink; g.textAlign = 'center'; g.direction = 'rtl'; g.font = '600 ' + fs + 'px "IBM Plex Sans Arabic", sans-serif';
-    g.fillText(o.seeds[seed].title, X(bx), Y(.08) + fs, sc * sp * .94);
+    // A title too long for its place is shortened with «…», never squeezed into tiny letters.
+    const room = sc * sp * .94; let t = o.seeds[seed].title;
+    if (g.measureText(t).width > room) { while (t.length > 2 && g.measureText(t + '…').width > room) t = t.slice(0, -1); t = t.trimEnd() + '…'; }
+    g.fillText(t, X(bx), Y(.08) + fs);
     g.fillStyle = C.muted; g.font = '500 ' + (fs - 1) + 'px "IBM Plex Sans Arabic", sans-serif';
     g.fillText(o.count(ids.length), X(bx), Y(.08) + fs * 2.4, sc * sp * .94);
   });

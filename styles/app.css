@@ -755,3 +755,36 @@ body.fx-open { overflow: hidden; }
 .adh-door .ad-go { color: var(--leaf); font-size: 1.4rem; font-weight: 600; }
 .fx-head .fx-seed { margin-inline-start: auto; align-self: center; min-height: 36px; padding: 4px 12px; font-size: .8rem; }
 .adh-door .ad-i svg { width: 28px; height: 28px; }
+/* asking a Saudi visitor's city once */
+.ask-city { border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--surface); border-radius: var(--r, 18px); padding: 12px 14px; margin-bottom: 10px; display: grid; gap: 8px; }
+.ask-city p { margin: 0; font-weight: 600; font-size: .92rem; }
+.ask-city .chip { min-height: 40px; }
+.rec-box { display: grid; justify-items: center; gap: 10px; padding: 6px 0; }
+.rec-key { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.5rem; font-weight: 700; letter-spacing: 2px; background: var(--paper); border: 1px dashed var(--gold); border-radius: 12px; padding: 10px 16px; user-select: all; }
+.rec-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.rec-h { margin: 18px 0 8px; font-size: 1rem; }
+.rec-in { display: flex; gap: 8px; }
+.rec-in input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 48px; background: var(--surface); color: var(--ink); }
+.nudge { margin: 12px 0 0; text-align: center; font-size: .9rem; color: var(--muted); }
+/* no jump while the page is drawn: the footer and tree strip wait for the content above them */
+html:not(.ready) footer, html:not(.ready) #v-now .strip { visibility: hidden; }
+main { min-height: 100svh; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.fx-count:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 16px; }
+.fx-open .toast { display: none; }
+/* dark mode: the main button calmer than the bright mint */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn:not(.ghost):not(.season):not(.danger), :root:not([data-theme="light"]) .pill.wa { background: #2F7A4C; border-color: #2F7A4C; color: #F2F5EE; } }
+:root[data-theme="dark"] .btn:not(.ghost):not(.season):not(.danger), :root[data-theme="dark"] .pill.wa { background: #2F7A4C; border-color: #2F7A4C; color: #F2F5EE; }
+/* word meanings: a dotted gold line, the shade only once opened */
+.matn .g { background: none; text-decoration: underline dotted var(--gold); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.matn .g.on { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+/* the ring round the focus screen: thin and following the screen's corners */
+.fx-ring rect { stroke-width: 3; }
+.fx-count b.start { font-family: var(--font-ui); font-size: 1.6rem; font-weight: 600; color: var(--leaf); line-height: 2.1; }
+.dn-week { gap: 4px; }
+.dn-week i { font-size: .66rem; min-width: 38px; }
+.matn .nw { white-space: nowrap; }
+.sheet .rec-h { font-family: var(--font-ui); font-size: 1rem; font-weight: 600; margin: 18px 0 8px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .adh-b.now { background: #2F7A4C; border-color: #2F7A4C; color: #F2F5EE; } :root:not([data-theme="light"]) .adh-b.now i { color: #F2F5EE; } }
+:root[data-theme="dark"] .adh-b.now { background: #2F7A4C; border-color: #2F7A4C; color: #F2F5EE; }
+:root[data-theme="dark"] .adh-b.now i { color: #F2F5EE; }

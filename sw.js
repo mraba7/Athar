@@ -1,6 +1,6 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v11';
+const CACHE = 'athar-v12';
 const SHELL = [
   './',
   'index.html',
@@ -70,15 +70,21 @@ self.addEventListener('activate', e => e.waitUntil(
     .then(() => self.clients.claim())
     .then(saveOpenPages)));
 
-async function networkFirst(req, url) {
+// The network first, but a weak network gets three seconds: then the saved copy answers (and the
+// fresh one still lands in the cache for next time). A page never seen offline falls back to home.
+async function networkFirst(req, url, e) {
   const cache = await caches.open(CACHE);
-  try {
-    const res = await fetch(req);
-    if (res.ok) cache.put(keyOf(url), res.clone());
+  const net = fetch(req).then(res => {
+    if (res.ok) e.waitUntil(cache.put(keyOf(url), res.clone()));
     return res;
-  } catch (err) {
-    const saved = await cache.match(keyOf(url));
-    if (saved) return saved;
+  });
+  const saved = await cache.match(keyOf(url));
+  if (saved) {
+    const slow = new Promise(r => setTimeout(() => r(saved), 3000));
+    return Promise.race([net.catch(() => saved), slow]);
+  }
+  try { return await net; } catch (err) {
+    if (req.mode === 'navigate') { const home = await cache.match(new URL('./', self.registration.scope).href); if (home) return home; }
     throw err;
   }
 }
@@ -98,7 +104,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // Fonts never change under the same name: from the cache first.
   if (url.origin === self.location.origin && url.pathname.includes('/fonts/')) e.respondWith(cacheFirst(req));
-  else if (url.origin === self.location.origin) e.respondWith(networkFirst(req, url));
+  else if (url.origin === self.location.origin) e.respondWith(networkFirst(req, url, e));
 });
 
 // ---------- notifications ----------

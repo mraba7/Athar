@@ -19,11 +19,16 @@ import { setShareCode } from './share.js';
 import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_KEY } from './config.js';
 
 translatePage();
-const seeds = await (await fetch(new URL('../data/seeds.json', import.meta.url))).json();
+// Everything the first screen needs is asked for at once, not one file after another.
+const getJson = f => fetch(new URL(`../data/${f}`, import.meta.url)).then(r => r.json()).catch(() => null);
+const seedsP = fetch(new URL('../data/seeds.json', import.meta.url)).then(r => r.json());
+const enP = isEn() ? getJson('seeds.en.json') : Promise.resolve(null);
+const meaningsP = getJson('meanings.json');
+const seeds = await seedsP;
 // In English each seed also carries its English title, hint, quiz and published translation.
 if (isEn()) {
   try {
-    const en = await (await fetch(new URL('../data/seeds.en.json', import.meta.url))).json();
+    const en = await enP; if (!en) throw new Error('no English layer');
     seeds.forEach((s, i) => {
       const e = en[i]; if (!e) return;
       // Shown fields switch to English; the Arabic text itself stays, with its translation in s.en.tr.
@@ -33,11 +38,10 @@ if (isEn()) {
 }
 // Word meanings, each from a named commentary. Missing or broken: texts show without them.
 // Word meanings and short explanations load together, before anything opens.
-const getJson = f => fetch(new URL(`../data/${f}`, import.meta.url)).then(r => r.json()).catch(() => null);
 // The explanations (larger) are awaited only on a seed's own page, which opens it at once.
 const explainP = getJson('explain.json').then(x => { if (x) setExplain(x); });
 const adhkarP = getJson('adhkar.json').then(x => { setAdhkar(x); });
-const meanings = await getJson('meanings.json');
+const meanings = await meaningsP;
 if (meanings) setMeanings(meanings);
 if (document.querySelector('meta[name="athar-seed"]')) await explainP;
 
@@ -76,7 +80,7 @@ const deps = {
   seeds, store, backend, now: () => new Date(), codeReady, visits: store.visit(),
   place: placeOf(zoneOf(), store.city()),
   canVoice: canRecord(),
-  setCity(c) { store.setCity(c); deps.place = placeOf(zoneOf(), c); renderAll(); },
+  setCity(c) { store.setCity(c); deps.place = placeOf(zoneOf(), c); renderAll(); if (store.code()) backend.place(deps.place); resendReminders(); },
 };
 const $ = id => document.getElementById(id);
 
@@ -120,7 +124,7 @@ function toast(text, go = '', label = '') {
   const t = $('toast');
   t.innerHTML = `<span>${esc(text)}</span>${go ? `<button type="button" class="linkish" data-go="${go}">${esc(label)}</button>` : ''}`;
   t.classList.add('on'); clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), 6000);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 4000);
 }
 
 /** New leaves since I last looked: say so, and let them grow on the tree page. */
@@ -172,6 +176,7 @@ function renderMenu() {
     <div class="mrow"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'عربي'], ['en', 'English']], isEn() ? 'en' : 'ar')}</div>
     <div class="mrow"><span>${tr('تذكير يومي', 'Daily reminder')}</span><button type="button" class="linkish" data-daily>${store.daily().length ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
     <div class="mrow"><span>${tr('تذكير الأذكار', 'Adhkar reminders')}</span><button type="button" class="linkish" data-adhkar-rem>${Object.values(adhkarStore().rem()).some(x => x.on) ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
+    <div class="mrow"><span>${tr('رمز الاسترجاع', 'Recovery key')}</span><button type="button" class="linkish" data-recover>${tr('احفظ شجرتك', 'Keep your tree')}</button></div>
     <div class="mrow"><button type="button" class="linkish" data-about>${tr('عن الموقع', 'About')}</button><button type="button" class="linkish" data-privacy>${tr('الخصوصية', 'Privacy')}</button></div>
     ${deps.place?.pick ? `<div class="mrow"><span>${tr('المدينة', 'City')}</span><button type="button" class="linkish" data-city>${esc(cityLabel(deps.place.city))}</button></div>` : ''}`;
 }
@@ -185,6 +190,7 @@ menu.addEventListener('click', e => {
   if (e.target.closest('[data-city]')) openMenu(false);
   if (e.target.closest('[data-daily]')) { openMenu(false); openSheet(null, 'daily'); }
   if (e.target.closest('[data-adhkar-rem]')) { openMenu(false); openSheet(null, 'adhkar-rem'); }
+  if (e.target.closest('[data-recover]')) { openMenu(false); openSheet(null, 'recover'); }
   if (e.target.closest('[data-about]')) { openMenu(false); openSheet(null, 'about'); }
   if (e.target.closest('[data-privacy]')) { openMenu(false); openSheet(null, 'privacy'); }
 });
@@ -208,6 +214,8 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-review]')) return openReview();
+  if (e.target.closest('[data-recover]') && !e.target.closest('#menu')) return openSheet(null, 'recover');
+  const pc = e.target.closest('[data-pick-city]'); if (pc) return deps.setCity(pc.dataset.pickCity);
   if (e.target.closest('[data-city]')) return openSheet(null, 'city');
   const start = e.target.closest('[data-start]'); if (start) { wantCode(); return openSheet(Number(start.dataset.start), 'act'); }
   const seed = e.target.closest('[data-seed]'); if (seed) { wantCode(); return openSheet(Number(seed.dataset.seed), 'detail'); }
@@ -218,6 +226,9 @@ $('privacy-btn').addEventListener('click', () => openSheet(null, 'privacy'));
 window.addEventListener('hashchange', route);
 
 renderAll(); route();
+document.documentElement.classList.add('ready');   // the page is drawn: the footer may show
+// Ask the browser to keep this site's storage (Safari otherwise clears it after a week away).
+if (store.code() || store.deeds()) { try { navigator.storage?.persist?.(); } catch { /* not offered here */ } }
 
 // A shared link (/s/07/) opens straight on its seed. Otherwise, first visit: the intro;
 // later visits: ask once about yesterday's pledge.
@@ -237,7 +248,8 @@ else if (seeds[shared]) {
   const from = new URLSearchParams(location.search).get('c');
   backend.arrive(from, shared + 1).then(r => { if (r.linked) setSender(shared, r.from); wantCode(); });
 }
-else if (!deps.store.introSeen()) openSheet(null, 'intro');
+// A link to a list of adhkar opens straight on it: no welcome over it.
+else if (!deps.store.introSeen() && !adhkarOf()) openSheet(null, 'intro');
 else if (due.length) openSheet(due[0], 'ask');
 
 // A list of adhkar shared by a link (?c=code#adhkar/evening): link me under the sender, so my
@@ -249,15 +261,14 @@ else if (due.length) openSheet(due[0], 'ask');
     backend.arrive(from, ADHKAR_SEED[k]).then(r => { if (r.linked) wantCode(); });
   }
 }
-// Adhkar reminders: the next days again, so times follow the prayer times and my choices.
-{
+// Reminders: the next days again, so times follow the prayer times (and my city) and my choices.
+function resendReminders() {
   const rem = adhkarStore().rem();
   if (Object.values(rem).some(x => x.on) && store.push() === 'on' && canPush(backend)) backend.setAdhkar(adhkarItems(deps.place, new Date(), rem), isEn() ? 'en' : 'ar');
+  if (store.daily().length && store.push() === 'on' && canPush(backend)) backend.setDaily(dailyItems(seeds, deps.place, new Date(), store.daily()), isEn() ? 'en' : 'ar');
+  else if (store.push() === 'on' && store.code()) backend.setLang(isEn() ? 'en' : 'ar');
 }
-
-// Daily reminders: send the server the coming week again, in my language (times and seeds move).
-if (store.daily().length && store.push() === 'on' && canPush(backend)) backend.setDaily(dailyItems(seeds, deps.place, new Date(), store.daily()), isEn() ? 'en' : 'ar');
-else if (store.push() === 'on' && store.code()) backend.setLang(isEn() ? 'en' : 'ar');
+resendReminders();
 addEventListener('appinstalled', () => { store.setInstall('done'); renderAll(); });
 
 // Saved seeds also live with my account: join the two lists, and keep both the same.
