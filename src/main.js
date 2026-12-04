@@ -10,7 +10,7 @@ import { placeOf, zoneOf } from './place.js';
 import { esc, ar } from './util.js';
 import { createBackend, visiblePeople } from './backend.js';
 import { setShareCode } from './share.js';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_KEY } from './config.js';
 
 const seeds = await (await fetch(new URL('../data/seeds.json', import.meta.url))).json();
 // Word meanings, each from a named commentary. Missing or broken: texts show without them.
@@ -26,8 +26,26 @@ const loadSupabase = () => new Promise((resolve, reject) => {
   document.head.append(s);
 });
 
+// A silent bot check (Cloudflare Turnstile) before the anonymous sign-in, when a key is set.
+// It shows nothing unless Cloudflare needs the visitor to tick a box.
+const captcha = () => !TURNSTILE_KEY ? Promise.resolve('') : new Promise(resolve => {
+  const run = () => {
+    const box = document.createElement('div');
+    box.className = 'captcha'; document.body.append(box);
+    const done = t => { box.remove(); resolve(t || ''); };
+    try {
+      globalThis.turnstile.render(box, { sitekey: TURNSTILE_KEY, appearance: 'interaction-only', language: 'ar', callback: done, 'error-callback': () => done(''), 'timeout-callback': () => done('') });
+    } catch { done(''); }
+  };
+  if (globalThis.turnstile) return run();
+  const s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  s.onload = run; s.onerror = () => resolve('');
+  document.head.append(s);
+});
+
 const store = createStore();
-const backend = createBackend({ url: SUPABASE_URL, key: SUPABASE_KEY, load: loadSupabase, store });
+const backend = createBackend({ url: SUPABASE_URL, key: SUPABASE_KEY, load: loadSupabase, store, captcha });
 setShareCode(store.code());
 const deps = {
   seeds, store, backend, now: () => new Date(), codeReady,

@@ -37,8 +37,9 @@ export function visiblePeople(people) {
  * @param url, key  the Supabase project address and its publishable key ('' = backend off)
  * @param load      resolves to a Supabase client (called at most once, on first need)
  * @param store     the browser store (code, name, received seeds, saved tree)
+ * @param captcha   resolves to a bot-check token for the anonymous sign-in ('' when none is used)
  */
-export function createBackend({ url, key, load, store }) {
+export function createBackend({ url, key, load, store, captcha = async () => '' }) {
   const enabled = Boolean(url && key);
   let client = null, signedIn = null, codeRequest = null;
 
@@ -49,7 +50,8 @@ export function createBackend({ url, key, load, store }) {
     signedIn ??= (async () => {
       const { data } = await c.auth.getSession();
       if (data?.session) return;
-      const { error } = await c.auth.signInAnonymously();
+      const captchaToken = await captcha();
+      const { error } = await c.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
       if (error) throw error;
     })();
     await signedIn.catch(err => { signedIn = null; throw err; });

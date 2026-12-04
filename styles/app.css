@@ -369,3 +369,6 @@ html.big { font-size: 118%; }
 .toast .linkish { color: var(--gold); white-space: nowrap; }
 @media (min-width: 960px) { .toast { bottom: 24px; } }
 @media (prefers-reduced-motion: reduce) { .toast, .hold .lab, .vline, .prog i { transition: none; } .rec.live { animation: none; } }
+
+/* bot check: hidden unless Cloudflare asks the visitor to tick a box */
+.captcha { position: fixed; z-index: 80; inset-inline: 0; bottom: 90px; display: flex; justify-content: center; }
