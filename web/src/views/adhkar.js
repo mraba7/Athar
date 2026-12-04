@@ -65,7 +65,7 @@ function paint(el, n, want) {
   const seg = el.querySelector('.fx-segs .cur b'); if (seg) seg.style.width = `${p * 100}%`;
   el.querySelectorAll('.fx-dots i').forEach((d, k) => d.classList.toggle('on', k < n));
   const num = el.querySelector('#adh-n');
-  if (num && want > 1) { num.textContent = ar(n); num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop'); }
+  if (num && want > 1 && n > 0) { num.textContent = ar(n); num.classList.remove('start', 'pop'); void num.offsetWidth; num.classList.add('pop'); }
   el.querySelector('#adh-tap')?.setAttribute('aria-label', want === 1 ? tr('قلتها، التالي', 'Said it, next') : `${ar(n)} ${tr('من', 'of')} ${ar(want)}`);
 }
 
@@ -76,7 +76,7 @@ function sizeRing(el) {
   svg.querySelectorAll('rect').forEach(x => { x.setAttribute('width', Math.max(0, r.width - 4)); x.setAttribute('height', Math.max(0, r.height - 4)); });
 }
 
-const WEEK_AR = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'], WEEK_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEK_AR = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], WEEK_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const clockOf = (d, tz) => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d); } catch { return ''; } };
 const SPROUT = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="halo" cx="50" cy="50" r="44"/><circle class="ring" cx="50" cy="50" r="46" pathLength="100"/>
   <path class="stem" d="M50 76V46"/><path class="l1" d="M50 52C35 52 30 42 30 32c13 0 20 7 20 20z"/><path class="l2" d="M50 58c12 0 19-7 19-17-12 0-19 7-19 17z"/></svg>`;
@@ -108,6 +108,8 @@ function doneHtml(c, deps, date, close, title) {
 /** «وضع التركيز» for one list. `enter` slides the dhikr in. */
 export function renderAdhkar(el, deps, k, enter = false) {
   document.body.classList.add('fx-open');
+  // A real dialog: the page behind it can be neither tabbed to nor read.
+  for (const x of document.querySelectorAll('.bar, footer, nav.bottom, #toast, #v-now, #v-lib, #v-tree')) x.inert = true;
   const c = listOf(k), close = `<button type="button" class="fx-x" data-adh-close aria-label="${tr('إغلاق', 'Close')}">✕</button>`;
   if (!c) { el.innerHTML = `<div class="fx">${close}<p class="fx-src">${tr('جارٍ التحميل…', 'Loading…')}</p></div>`; return; }
   const date = deps.now(), p = st().get(k, deps.place, date), all = c.items.length, title = esc(isEn() ? c.titleEn : c.title);
@@ -121,18 +123,26 @@ export function renderAdhkar(el, deps, k, enter = false) {
     <div class="fx-head">${close}<span><b>${title}</b> · ${ar(p.i + 1)} ${tr('من', 'of')} ${ar(all)}</span>${ih.seedLink}</div>
     <div class="fx-text ${enter ? 'in' : ''}">${ih.html}</div>
     <button type="button" class="fx-count" id="adh-tap">
-      ${want === 1 ? `<span class="fx-one">${tr('اضغط في أي مكان إذا قلتها', 'Tap anywhere once said')}</span>` : `<b id="adh-n">${ar(p.n)}</b><span class="fx-of">${tr('من', 'of')} ${times(want)}</span>${dots}`}</button>
+      ${want === 1 ? `<span class="fx-one">${tr('اضغط في أي مكان إذا قلتها', 'Tap anywhere once said')}</span>` : `<b id="adh-n" class="${p.n ? '' : 'start'}">${p.n ? ar(p.n) : tr('ابدأ', 'Start')}</b><span class="fx-of">${tr('من', 'of')} ${times(want)}</span>${dots}`}</button>
     <div class="fx-nav"><button type="button" class="linkish" data-adh-prev ${p.i ? '' : 'hidden'}>${isEn() ? '← Back' : 'السابق →'}</button>
-      <span>${tr('اضغط في أي مكان · اسحب للتنقّل', 'Tap anywhere · swipe to move')}</span>
+      <span>${want === 1 ? tr('اسحب للتنقّل', 'Swipe to move') : tr('اضغط في أي مكان للعدّ · اسحب للتنقّل', 'Tap anywhere to count · swipe to move')}</span>
       <button type="button" class="linkish" data-adh-skip>${isEn() ? 'Next →' : '← التالي'}</button></div>
-  </div><div class="fx-flash" aria-hidden="true"></div>`;
+  </div><p class="sr-only" id="fx-live" aria-live="polite"></p><div class="fx-flash" aria-hidden="true"></div>`;
   sizeRing(el); paint(el, p.n, want);
+  // Keyboards and screen readers stay on the counter, and hear which dhikr this is.
+  const live = el.querySelector('#fx-live');
+  if (live) live.textContent = `${tr('الذكر', 'Dhikr')} ${p.i + 1} ${tr('من', 'of')} ${all}: ${(it.text || it.verses.filter(v => v.text).map(v => v.text).join(' ')).split(/\s+/).slice(0, 8).join(' ')}…`;
+  const tap = el.querySelector('#adh-tap');
+  if (tap && (document.activeElement === document.body || el.contains(document.activeElement) || !document.activeElement)) tap.focus({ preventScroll: true });
   el.querySelector('#adh-n')?.classList.remove('pop');
   if (enter) requestAnimationFrame(() => requestAnimationFrame(() => el.querySelector('.fx-text')?.classList.remove('in')));
 }
 
 /** Leaving the adhkar: the page behind can scroll again. */
-export const closeAdhkar = () => document.body.classList.remove('fx-open');
+export const closeAdhkar = () => {
+  document.body.classList.remove('fx-open');
+  for (const x of document.querySelectorAll('[inert]')) x.inert = false;
+};
 
 /** Taps anywhere count, except on links and buttons; a swipe moves between adhkar. */
 export function bindAdhkar(el, deps, current, rerender, openRem) {

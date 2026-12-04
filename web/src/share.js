@@ -27,9 +27,12 @@ export function waText(seed, link) {
     : `${seed.text}\n${seed.nar} · ${srcLabel(seed)}`;
   if (isEn()) {
     const t = seed.en?.tr ? `\n\n“${seed.en.tr}” (${seed.en.trBy})` : '';
-    return `A seed from Daily Athar 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}`;
+    // A hidden deed (charity, fasting…) is not reported back, so there is nothing to confirm.
+    const end = seed.hidden ? 'Act on it quietly; the intention is for Allah. More seeds here:' : 'Once you have acted on it, tap here: a leaf grows on the tree of whoever sent it to you 🌿';
+    return `A seed from Daily Athar 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\n${end}\n${link}`;
   }
-  return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\nاعمل بها ثم أكّد من هنا:\n${link}`;
+  const end = seed.hidden ? 'اعمل بها في السر، والنية لله. وبذور غيرها هنا:' : 'إذا عملت بها اضغط هنا، تنبت ورقة في شجرة من أرسلها لك 🌿';
+  return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\n${end}\n${link}`;
 }
 
 /** Telegram and X carry the title and the link (X is too short for a whole hadith). */
@@ -42,7 +45,8 @@ export const waHref = (seed, link) => `https://wa.me/?text=${encodeURIComponent(
 const GREETS = [
   ['رمضان', 9, 1, 30, 'رمضان مبارك'],
   ['شوال', 10, 1, 7, 'عيدكم مبارك'],
-  ['٩ ذي الحجة', 12, 1, 9, 'يوم عرفة'],
+  ['٩ ذي الحجة', 12, 1, 8, 'عشر ذي الحجة'],
+  ['٩ ذي الحجة', 12, 9, 9, 'يوم عرفة'],
   ['١٠ محرم', 1, 1, 10, 'يوم عاشوراء'],
 ];
 

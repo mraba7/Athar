@@ -204,6 +204,33 @@ def vv(su,nums,basmala=False):
     if basmala: d['basmala']=qtext(1,1)
     return d
 VERSES={'خواتيم سورة البقرة':vv(2,[285,286]),'سورة الإخلاص':vv(112,[1,2,3,4],True)}
+# Where the dataset's edition drops words that the standard edition has, the text is taken from
+# HadeethEnc instead (cached here with the reason): tools/seed_overrides.json.
+OV=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'seed_overrides.json'),encoding='utf-8'))
+ENC=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'seed_overrides_src.json'),encoding='utf-8'))
+for o in out:
+    if o['title'] in OV:
+        v=OV[o['title']]; t=ENC[str(v['enc'])]
+        n,idx=nmap(t); a=n.find(norm(v['from'])); e=n.find(norm(v['to']),a); assert a>=0 and e>=0,o['title']
+        i1=idx[e+len(norm(v['to']))-1]+1
+        while i1<len(t) and (DIAC.match(t[i1]) or t[i1]=='»'): i1+=1
+        o['text']=clean(t[idx[a]:i1]); o['act']=dict(t='say',n=1)
+# Deeds meant to stay hidden: «I did it» is never reported to whoever sent the seed (the server
+# refuses it too, see supabase/migrations/20261205000000_review_fixes.sql).
+# «العمل» says what to do now, as a plain instruction (the review found many that only described).
+DO={'كلمتان خفيفتان':'قلها الآن، تأخذ ثوانٍ.','سيد الاستغفار':'قله الآن موقنًا به، وأعده إذا أمسيت.','دعاء الكرب':'احفظه، وقله إذا اشتد عليك أمر.',
+    'دعاء علّمه النبي ﷺ لأبي بكر':'ادعُ به في صلاتك القادمة.','أكثر دعاء النبي ﷺ':'ادعُ به الآن، وأكثِر منه.','الاستعاذة من الهم والحزن':'قلها الآن، واجعلها في يومك.',
+    'الهدى والتقى والعفاف والغنى':'ادعُ به الآن لنفسك ولمن تحب.','ذكر النوم والاستيقاظ':'قل الأولى قبل نومك، والثانية إذا استيقظت.','سبحان الله وبحمده مئة مرة':'قلها مئة مرة اليوم.',
+    'أربع كلمات تُقال ثلاث مرات':'قلها الآن ثلاث مرات.','خواتيم سورة البقرة':'اقرأ الآيتين الأخيرتين من سورة البقرة الليلة.','سورة الإخلاص':'اقرأها الآن بتدبّر.',
+    'وصية بثلاث':'اختر واحدة منها وابدأ بها اليوم.','ركعتا الفجر':'صلِّ ركعتين قبل فريضة الفجر القادمة.','لا تغضب':'إذا أوشكت أن تغضب اليوم فتذكّرها.',
+    'القوي الحقيقي':'إذا غضبت اليوم فاملك نفسك.','التسبيح بعد الصلاة':'بعد صلاتك القادمة: سبّح ثلاثًا وثلاثين، واحمد ثلاثًا وثلاثين، وكبّر ثلاثًا وثلاثين، ثم أتمّ المئة.',
+    'مئة تسبيحة صباحاً ومساءً':'قلها مئة مرة حين تصبح، ومئة حين تمسي.','أحب الكلام إلى الله':'قلها الآن: سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.',
+    'صيام الاثنين':'إن كنت صائمًا اليوم فأتمّه، وانوِ صيام الاثنين القادم.'}
+for o in out:
+    if o['title'] in DO: o['hint']=DO[o['title']]
+HIDDEN={'دعوة بظهر الغيب','ولو بشق تمرة','صيام الاثنين','الثلث الأخير من الليل','صيام رمضان','ست من شوال','صيام يوم عرفة','صيام يوم عاشوراء','كل يوم صدقة','ما نقصت صدقة من مال'}
+for o in out:
+    if o['title'] in HIDDEN: o['hidden']=True
 for o in out:
     if o['title'] in VERSES: o['verses']=VERSES[o['title']]
     if o['title']=='خواتيم سورة البقرة': o['act']=dict(t='read',n=1)

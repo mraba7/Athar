@@ -52,8 +52,10 @@ export function drawTree(cv, people, o) {
   const maxD = o.depth ?? 4;
   for (const s of T.segs) { if (s.d > maxD) continue; g.lineWidth = Math.max(1.2, s.w * sc * .13); g.beginPath(); g.moveTo(X(s.x), Y(s.y)); g.lineTo(X(s.x2), Y(s.y2)); g.stroke(); }
   const n = Math.min(people.length, T.slots.length);
+  // Few people: fuller leaves, so a young tree does not look bare.
+  const grow = n <= 40 ? 1.45 : n <= 120 ? 1.2 : 1;
   for (let i = 0; i < n; i++) {
-    const p = T.slots[i], st = people[i].stage, L = sc * LEAF * p.s * (st === 'bud' ? .5 : 1) * (o.fresh?.has(i) ? k : 1);
+    const p = T.slots[i], st = people[i].stage, L = sc * LEAF * grow * p.s * (st === 'bud' ? .5 : 1) * (o.fresh?.has(i) ? k : 1);
     if (L <= 0) continue;
     const sway = t ? Math.sin(t / 1300 + i * 1.7) * .14 : 0;
     g.save(); g.translate(X(p.x), Y(p.y)); g.rotate(p.rot + sway);

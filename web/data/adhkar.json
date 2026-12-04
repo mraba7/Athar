@@ -161,6 +161,19 @@
    },
    {
     "t": "h",
+    "text": "أصبحنا وأصبح الملك لله",
+    "n": 1,
+    "src": "رواه مسلم",
+    "grade": "صحيح",
+    "srcEn": "Narrated by Muslim",
+    "gradeEn": "Authentic hadith",
+    "enc": 3008,
+    "en": "‘Abdullāh ibn Mas‘ūd (may Allah be pleased with him) reported: In the evening, the Prophet (may Allah's peace and blessings be upon him) used to say: \"The evening has reached, and all the dominion belongs to Allah and praise be to Allah. There is no god but Allah, alone without any partner.\" The narrator said: \"I believe he said along with them: 'To Him belongs the dominion, and to Him belongs praise, and He is Omnipotent over all things. My Lord, I ask You for the good of this night and the good of what follows it, and I seek refuge with You from the evil of this night and the evil of what follows it. My Lord, I seek refuge with You from laziness and woeful aging. My Lord, I seek refuge with You from torment of the fire and torment in the grave.' In the morning, he used to say: 'The morning has reached and all the dominion belongs to Allah.'\"",
+    "how": "ثم تُكمله كذكر المساء، ففي الحديث: «وإذا أصبح قال ذلك أيضًا».",
+    "howEn": "Then go on as in the evening dhikr: the hadith says «and in the morning he said that too»."
+   },
+   {
+    "t": "h",
     "text": "اللَّهُمَّ أَنْتَ رَبِّي لاَ إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
     "n": 1,
     "src": "رواه البخاري",
@@ -234,16 +247,15 @@
    },
    {
     "t": "h",
-    "text": "سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+    "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
     "n": 100,
-    "src": "متفق عليه",
+    "src": "رواه مسلم",
     "grade": "صحيح",
-    "srcEn": "Agreed upon",
-    "gradeEn": "Authentic",
-    "enc": 5516,
-    "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah’s peace and blessings be upon him) said: \"Whoever says ‘subhān Allah wa bihamdih (glory be to Allah, and praise be to Him)’ one hundred times a day, his sins will be erased, even if they were as much as the foam of the sea.\"",
-    "how": "مئة مرة في اليوم.",
-    "howEn": "A hundred times in the day.",
+    "srcEn": "Narrated by Muslim",
+    "gradeEn": "Sahih",
+    "muslim": 6678,
+    "how": "حين تصبح وحين تمسي، مئة مرة.",
+    "howEn": "In the morning and the evening, a hundred times.",
     "seed": 34
    }
   ]
@@ -476,6 +488,19 @@
     "gradeEn": "",
     "enc": 66086,
     "en": ""
+   },
+   {
+    "t": "h",
+    "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+    "n": 100,
+    "src": "رواه مسلم",
+    "grade": "صحيح",
+    "srcEn": "Narrated by Muslim",
+    "gradeEn": "Sahih",
+    "muslim": 6678,
+    "how": "حين تصبح وحين تمسي، مئة مرة.",
+    "howEn": "In the morning and the evening, a hundred times.",
+    "seed": 34
    }
   ]
  },
@@ -627,9 +652,9 @@
      }
     ],
     "n": 1,
-    "src": "رواه البخاري",
+    "src": "رواه البخاري تعليقًا",
     "grade": "صحيح",
-    "srcEn": "Narrated by Al-Bukhari",
+    "srcEn": "Narrated by Al-Bukhari (mu‘allaq)",
     "gradeEn": "Sahih",
     "bukhari": 3140,
     "how": "إذا أويت إلى فراشك.",
@@ -789,7 +814,9 @@
     "srcEn": "Narrated by Muslim",
     "gradeEn": "Authentic",
     "enc": 10947,
-    "en": "Thawbān (may Allah be pleased with him) reported: When the Messenger of Allah (may Allah's peace and blessings be upon him) finished his prayer, he would seek Allah’s forgiveness three times and say: \"Allahumma anta as-salām wa minka as-salām, tabārakta yadha al-jalāl wa al-ikrām (O Allah, You are As-Salām (peace, perfection), and as-salām comes from You. Blessed are You, O Possessor of Glory and Honor)\". Al-Walīd said: I said to Al-Awzā‘i: \"How is the seeking of forgiveness?\" He said: \"You say: Astaghfirullāh, astaghfirullāh (I seek forgiveness from Allah, I seek forgiveness from Allah).\""
+    "en": "Thawbān (may Allah be pleased with him) reported: When the Messenger of Allah (may Allah's peace and blessings be upon him) finished his prayer, he would seek Allah’s forgiveness three times and say: \"Allahumma anta as-salām wa minka as-salām, tabārakta yadha al-jalāl wa al-ikrām (O Allah, You are As-Salām (peace, perfection), and as-salām comes from You. Blessed are You, O Possessor of Glory and Honor)\". Al-Walīd said: I said to Al-Awzā‘i: \"How is the seeking of forgiveness?\" He said: \"You say: Astaghfirullāh, astaghfirullāh (I seek forgiveness from Allah, I seek forgiveness from Allah).\"",
+    "how": "ثلاثًا، وصيغتها كما فسّرها الأوزاعي راوي الحديث.",
+    "howEn": "Three times, in the wording al-Awza‘i, a narrator of the hadith, gave."
    },
    {
     "t": "h",

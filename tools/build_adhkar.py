@@ -33,13 +33,14 @@ LIST = {
     ('q', IKH, 3, '6082', None),
     ('q', FALAQ, 3, '6082', None),
     ('q', NAS, 3, '6082', None),
+    ('h', '3008', 'أصبحنا وأصبح الملك لله', 'أصبحنا وأصبح الملك لله', 1, ('ثم تُكمله كذكر المساء، ففي الحديث: «وإذا أصبح قال ذلك أيضًا».', 'Then go on as in the evening dhikr: the hadith says «and in the morning he said that too».')),
     ('h', '5503', 'اللَّهُمَّ أَنْتَ رَبِّي', 'لاَ يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', 1, ('سيد الاستغفار.', 'The best way of asking forgiveness.')),
     ('h', '5490', 'اللهُمَّ بِكَ أَصْبَحْنَا', 'وَإِلَيْكَ النُّشُورُ', 1),
     ('h', '3006', 'اللهم فاطِرَ', 'أو أجرُّه إلى مسلم', 1),
     ('h', '6093', 'بِسْمِ اللَّهِ الَّذِي', 'وَهُوَ السَّمِيعُ الْعَلِيمُ', 3),
     ('h', '5508', 'سُبْحَانَ اللهِ وَبِحَمْدِهِ، عَدَدَ', 'وَمِدَادَ كَلِمَاتِهِ', 3),
     ('h', '65905', 'لاَ إِلَهَ إِلَّا اللَّهُ', 'وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 100, ('مئة مرة في اليوم.', 'A hundred times in the day.')),
-    ('h', '5516', 'سُبْحَانَ اللهِ وَبِحَمْدِهِ', 'سُبْحَانَ اللهِ وَبِحَمْدِهِ', 100, ('مئة مرة في اليوم.', 'A hundred times in the day.')),
+    ('m', 6678, 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 100, ('حين تصبح وحين تمسي، مئة مرة.', 'In the morning and the evening, a hundred times.')),
   ],
   'evening': [
     ('q', IKH, 3, '6082', None),
@@ -51,6 +52,7 @@ LIST = {
     ('h', '3006', 'اللهم فاطِرَ', 'أو أجرُّه إلى مسلم', 1),
     ('h', '6093', 'بِسْمِ اللَّهِ الَّذِي', 'وَهُوَ السَّمِيعُ الْعَلِيمُ', 3),
     ('h', '66086', 'أَعُوذُ بِكَلِمَاتِ', 'مِنْ شَرِّ مَا خَلَقَ', 3),
+    ('m', 6678, 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 100, ('حين تصبح وحين تمسي، مئة مرة.', 'In the morning and the evening, a hundred times.')),
   ],
   'sleep': [
     ('q', MU, 3, '65060', ('اجمع كفيك وانفث فيهما، واقرأ الثلاث، وامسح بهما ما استطعت من جسدك. ثلاث مرات.', 'Cup your hands, blow lightly into them, recite the three, and wipe over as much of your body as you can. Three times.')),
@@ -66,7 +68,7 @@ LIST = {
     ('h', '65911', 'اللَّهُمَّ أَسْلَمْتُ', 'وَبِنَبِيِّكَ الَّذِي أَرْسَلْتَ', 1, ('على وضوء، مضطجعًا على شقك الأيمن، واجعلها آخر ما تقول.', 'After wudu, lying on your right side; let it be the last thing you say.')),
   ],
   'prayer': [
-    ('h', '10947', 'أَسْتَغْفِرُ اللهَ', 'أَسْتَغْفِرُ اللهَ', 3),
+    ('h', '10947', 'أَسْتَغْفِرُ اللهَ', 'أَسْتَغْفِرُ اللهَ', 3, ('ثلاثًا، وصيغتها كما فسّرها الأوزاعي راوي الحديث.', 'Three times, in the wording al-Awza‘i, a narrator of the hadith, gave.')),
     ('h', '10947', 'اللَّهُمَّ أَنْتَ السَّلَامُ', 'وَالْإِكْرَامِ', 1),
     ('h', '6203', 'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ', 'وَلَوْ كَرِهَ الْكَافِرُونَ', 1),
     ('h', '3518', 'اللَّهُمَّ أَعِنِّي', 'وَحُسْنِ عِبَادَتِكَ', 1),
@@ -191,6 +193,7 @@ def build():
     enc, enq = src['enc'], src['en_quran']
     qpc = json.load(open(os.path.join(HERE, 'qpc_hafs.json'), encoding='utf-8'))
     bukhari = {h['idInBook']: h['arabic'] for h in json.load(open(P + 'bukhari.json', encoding='utf-8'))['hadiths']}
+    muslim = {h['idInBook']: h['arabic'] for h in json.load(open(P + 'muslim.json', encoding='utf-8'))['hadiths']}
     for k, e in enc.items(): assert e['grade'] in GRADES, f'{k}: grade {e["grade"]}'
     seeds = json.load(open(os.path.join(ROOT, 'web', 'data', 'seeds.json'), encoding='utf-8'))
 
@@ -231,10 +234,13 @@ def build():
                     it = {'t': 't', 'text': words, 'n': n, 'src': 'متفق عليه', 'grade': 'صحيح', 'srcEn': 'Agreed upon', 'gradeEn': 'Sahih', 'bukhari': no}
                 else:
                     it = {'t': 't', 'text': words, 'n': n, **from_enc(k)}
+            elif r[0] == 'm':   # Sahih Muslim, from the dataset build_seeds.py uses
+                _, no, a, b, n, how = r
+                it = {'t': 'h', 'text': cut(muslim[no], a, b), 'n': n, 'src': 'رواه مسلم', 'grade': 'صحيح', 'srcEn': 'Narrated by Muslim', 'gradeEn': 'Sahih', 'muslim': no}
             elif r[0] == 'b':
                 _, no, keys, n, how = r
                 assert 'آية الكرسي' in bare(bukhari[no])[0], 'Ayat al-Kursi not in this hadith'
-                it = {'t': 'q', 'verses': verses(keys), 'n': n, 'src': 'رواه البخاري', 'grade': 'صحيح', 'srcEn': 'Narrated by Al-Bukhari', 'gradeEn': 'Sahih', 'bukhari': no}
+                it = {'t': 'q', 'verses': verses(keys), 'n': n, 'src': 'رواه البخاري تعليقًا', 'grade': 'صحيح', 'srcEn': 'Narrated by Al-Bukhari (mu‘allaq)', 'gradeEn': 'Sahih', 'bukhari': no}
             if how: it['how'], it['howEn'] = how
             sd = seed_of(key, it, seeds)
             if sd: it['seed'] = sd

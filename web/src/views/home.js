@@ -4,7 +4,7 @@ import { ar, esc } from '../util.js';
 import { isQ, actLabel } from '../seeds.js';
 import { SLOTS, DAYS, slotLabel, hijriParts, timely, ctxAt } from '../time.js';
 import { prayerTimes, prayerSlot, currentPrayer, PRAYER_NAMES } from '../prayer.js';
-import { flag, cityLabel } from '../place.js';
+import { cityLabel } from '../place.js';
 import { inApp, isIOS, canPrompt, promptInstall, wantCard } from '../install.js';
 import { copyText } from './parts.js';
 import { tr, isEn, plural } from '../i18n.js';
@@ -90,12 +90,11 @@ function ago(iso, now) {
 
 /** The seed's reach box: people who acted on it, sent it, countries, and the latest city. */
 function reachHtml(r, now) {
-  // Nobody yet: say what sending does, in one quiet line.
+  // No counts on the home page (numbers on deeds invite pride): only that the seed is alive.
   if (!r || !r.acted) return `<p class="reach-line quiet">${tr('أرسلها، وكل من يعمل بها عن طريقك تنبت له ورقة في شجرتك 🌱', 'Send it: everyone who acts on it through you grows a leaf on your tree 🌱')}</p>`;
-  const many = (r.countries || 1) > 1, flags = many ? (r.flags || []).map(flag).join('') : '';
-  return `<p class="reach-line"><span class="rl-h">${tr('أثرها حتى الآن', 'So far')}</span>
-    <span><b>${ar(r.acted)}</b> ${tr('عمل بها', 'acted on it')}</span><span><b>${ar(r.sent)}</b> ${tr('أرسلها', 'sent it')}</span>${many ? `<span><b>${ar(r.countries)}</b> ${tr('دول', 'countries')} <i class="flags">${flags}</i></span>` : ''}</p>
-    ${r.last?.city ? `<p class="reach-last">${tr('آخر من عمل بها: شخص من', 'Last to act on it: someone in')} <b>${esc(cityLabel(r.last.city))}</b> · ${ago(r.last.at, now)}</p>` : ''}`;
+  return r.last?.city
+    ? `<p class="reach-last">🌱 ${tr('آخر من عمل بها: شخص من', 'Last to act on it: someone in')} <b>${esc(cityLabel(r.last.city))}</b> · ${ago(r.last.at, now)}</p>`
+    : `<p class="reach-last">🌱 ${tr('يعمل بها الناس، أرسلها لمن تحب.', 'People are acting on it. Send it to someone you love.')}</p>`;
 }
 
 async function fillReach(root, deps, i) {
@@ -129,13 +128,16 @@ export function renderHome(root, deps) {
   // Browsing other times comes after the first deed.
   $('when').hidden = !store.deeds() && !simOn;
 
+  // In Saudi Arabia the time zone cannot tell Makkah from Riyadh: ask once, before the times count.
+  const askCity = place?.pick && !store.city() ? `<div class="ask-city" role="group" aria-label="${tr('اختر مدينتك', 'Choose your city')}"><p>${tr('وش مدينتك؟ عليها تُحسب مواقيت الصلاة والتذكيرات.', 'Which city are you in? Prayer times and reminders follow it.')}</p>
+    <div class="chips wrap">${['مكة المكرمة', 'المدينة المنورة', 'الرياض', 'جدة'].map(c => `<button type="button" class="chip" data-pick-city="${esc(c)}">${esc(cityLabel(c))}</button>`).join('')}<button type="button" class="chip" data-city>${tr('غيرها…', 'Other…')}</button></div></div>` : '';
   // One line: the next prayer and how long until it; the five prayers open under it on demand.
   const P = real.T;
   const nx = P && !simOn ? nextPrayer(P, date, place) : null;
-  $('times').innerHTML = !nx ? '' : `<div class="nextp"><span class="np-l">${tr('الصلاة القادمة', 'Next prayer')}</span>
+  $('times').innerHTML = askCity + (!nx ? '' : `<div class="nextp"><span class="np-l">${tr('الصلاة القادمة', 'Next prayer')}</span>
     <b>${PRAYER_NAMES[nx.k]} ${clock(nx.at, place.tz)}</b><span class="np-in">${tr('بعد', 'in')} ${dur(nx.at - date)}</span>
-    <button type="button" class="linkish np-all" data-times aria-expanded="${showTimes}">${showTimes ? tr('إخفاء', 'Hide') : tr('كل المواقيت', 'All times')}</button></div>` + (!showTimes ? '' : `<ul class="times" aria-label=""${tr('مواقيت الصلاة في', 'Prayer times in')} ${esc(cityLabel(place.city))}">${Object.keys(PRAYER_NAMES).map(k =>
-    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>`);
+    <button type="button" class="linkish np-all" data-times aria-expanded="${showTimes}">${showTimes ? tr('إخفاء', 'Hide') : tr('كل المواقيت', 'All times')}</button></div>` + (!showTimes ? '' : `<ul class="times" aria-label="${tr('مواقيت الصلاة في', 'Prayer times in')} ${esc(cityLabel(place.city))}">${Object.keys(PRAYER_NAMES).map(k =>
+    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>`));
 
   // وِردي: the seeds I chose to keep daily; each opens its act step, so it counts like any other.
   const wird = store.wird().filter(i => seeds[i]);

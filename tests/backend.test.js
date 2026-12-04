@@ -118,13 +118,19 @@ test('people: parents come first, strangers to the library and orphans are left 
   ]);
 });
 
-test('how far a seed went is asked without signing in', async () => {
-  const fake = fakeClient({ answers: { seed_reach: a => ({ acted: 3, sent: 1, countries: 1, flags: ['SA'], last: null, seed: a.p_seed }) } });
+test('how far a seed went is asked without signing in or loading the client library', async () => {
+  const fake = fakeClient({});
   const { be } = make(fake);
-  const r = await be.reach(7);
-  assert.equal(r.acted, 3);
-  assert.equal(r.seed, 7);
-  assert.ok(!fake.calls.includes('sign-in'));
+  const seen = [], real = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { seen.push([u, JSON.parse(o.body), o.headers.apikey]); return { ok: true, json: async () => ({ acted: 3, sent: 1, seed: 7 }) }; };
+  try {
+    const r = await be.reach(7);
+    assert.equal(r.acted, 3);
+    assert.match(seen[0][0], /\/rest\/v1\/rpc\/seed_reach$/);
+    assert.deepEqual(seen[0][1], { p_seed: 7 });
+    assert.ok(seen[0][2]);
+    assert.ok(!fake.calls.includes('sign-in'));
+  } finally { globalThis.fetch = real; }
 });
 
 test('the tree hides people who only opened a seed, unless it went on from them', () => {

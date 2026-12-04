@@ -58,14 +58,17 @@ export function createBackend({ url, key, load, store, captcha = async () => '' 
     return c;
   }
 
-  // Public questions (how far a seed went) need no account: ask without signing in.
+  // Public questions (how far a seed went) need no account and no client library: a plain
+  // request with the publishable key, so a first visit does not download the library for it.
   async function ask(fn, args) {
-    client ??= load();
-    const c = await client.catch(err => { client = null; throw err; });
-    const { data, error } = await c.rpc(fn, args);
-    if (error) throw error;
-    return data;
+    const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+      method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args ?? {}),
+    });
+    if (!res.ok) throw new Error(`${fn}: ${res.status}`);
+    return res.json();
   }
+  // A sign-in kept by the library on this phone (even before a share code was saved here).
+  const hasSession = () => { try { return Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token')); } catch { return false; } };
 
   let placed = false;
   async function call(fn, args) {
@@ -192,9 +195,19 @@ export function createBackend({ url, key, load, store, captcha = async () => '' 
       if (!enabled) return false;
       try { return (await call('report', { p_seed: n, p_body: body, p_lang: lang })) === true; } catch { return false; }
     },
+    /** A new recovery key for my tree ('' when it cannot be had now); an older key stops working. */
+    async recoveryKey() {
+      if (!enabled) return '';
+      try { const k = await call('recovery_key'); if (!store.code()) await this.code(); return k || ''; } catch { return ''; }
+    },
+    /** Move the tree that `key` belongs to onto this phone → my share code, or '' if the key is wrong. */
+    async restore(key) {
+      if (!enabled) return '';
+      try { const c = await call('restore_me', { p_key: key }); if (c) store.setCode(c); return c || ''; } catch { return ''; }
+    },
     /** Remove everything the server keeps about me. */
     async deleteMe() {
-      if (!enabled || !store.code()) return true;
+      if (!enabled || (!store.code() && !hasSession())) return true;
       try { return (await call('delete_me')) === true; } catch { return false; }
     },
   };
