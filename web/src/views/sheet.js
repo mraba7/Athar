@@ -300,7 +300,7 @@ function onClick(e) {
     case 'q-next': qi++; onChange(); return show('review');
     case 'didnt': deps.store.answerPledge(cur, false); return show('notyet');
     case 'copy-text': return copyText((s.pre ? s.pre + ' ' : '') + (isQ(s) ? `﴿${s.text}﴾ ${ayahRef(s)}` : `${s.text} — ${srcLabel(s)}`), b);
-    case 'copy-link': passed(cur); return copyText(linkOf(cur), b);
+    case 'copy-link': passed(cur); return withCode(() => copyText(linkOf(cur), b));
     case 'st-prev': case 'st-next': {
       const els = $('stories').children;
       const to = Math.max(0, Math.min(els.length - 1, storyNow() + (act === 'st-next' ? 1 : -1)));
@@ -338,6 +338,12 @@ export function refreshLinks() {
   if ($('stories') && $('scrim').classList.contains('on')) paintStories();
 }
 
+/** Run `fn` once my code is known, waiting at most 2.5 s for it (the bot check takes a moment). */
+function withCode(fn) {
+  if (!deps.backend.enabled || deps.store.code()) return fn();
+  Promise.race([deps.backend.code(), new Promise(done => setTimeout(done, 2500))]).then(() => { deps.codeReady(); fn(); });
+}
+
 // The very first send can come before the server has given my code. Wait for it briefly so
 // this link is counted too; after that first time the code is remembered and nothing waits.
 function sendByWhatsApp(e, i) {
@@ -362,7 +368,7 @@ export function bindSheet(d, changed) {
     if (w) return sendByWhatsApp(e, Number(w.dataset.wa));
     const b = e.target.closest('[data-send]'); if (!b) return;
     const i = Number(b.dataset.i);
-    if (b.dataset.send === 'copy') { passed(i); return copyText(linkOf(i), b); }
+    if (b.dataset.send === 'copy') { passed(i); return withCode(() => copyText(linkOf(i), b)); }
     openSheet(i, b.dataset.send === 'snap' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
   });
 }
