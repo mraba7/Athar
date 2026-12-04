@@ -23,7 +23,7 @@ export function renderLibrary(root, { seeds, store }) {
     const n = c.k === 'all' ? seeds.length : c.k === 'fav' ? favs.length : c.k === 'rare' ? seeds.filter(s => s.rare).length : seeds.filter(s => s.cat === c.k).length;
     return `<button type="button" class="chip" data-cat="${c.k}" aria-pressed="${filter.cat === c.k && filter.feel == null}" ${c.c ? `style="--c:var(${c.c})"` : ''}>${c.c ? '<span class="dot"></span>' : ''}${c.label}<i>${ar(n)}</i></button>`;
   }).join('');
-  $('feel').innerHTML = `<p class="feel-l">${tr('وش حالك الحين؟', 'How are you right now?')}</p>` + FEEL.map(([a, e], k) => `<button type="button" data-feel="${k}" aria-pressed="${filter.feel === k}">${tr(a, e)}</button>`).join('');
+  $('feel').innerHTML = `<p class="feel-l">${tr('كيف حالك الآن؟', 'How are you right now?')}</p>` + FEEL.map(([a, e], k) => `<button type="button" data-feel="${k}" aria-pressed="${filter.feel === k}">${tr(a, e)}</button>`).join('');
   const byTitle = t => seeds.findIndex(s => (s.arTitle ?? s.title) === t);
   if (filter.feel != null) {
     const list = FEEL[filter.feel][2].map(byTitle).filter(i => i >= 0);

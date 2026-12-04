@@ -5,7 +5,7 @@ import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
 import { openSheet, bindSheet, setSender, refreshLinks, openReview } from './views/sheet.js';
 import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
-import { setMeanings, meaningOf, gHintDone } from './views/parts.js';
+import { setMeanings, meaningOf, gHintDone, setExplain } from './views/parts.js';
 import { canRecord } from './views/voice.js';
 import { placeOf, zoneOf, cityLabel } from './place.js';
 import { dailyItems } from './daily.js';
@@ -29,7 +29,13 @@ if (isEn()) {
   } catch { /* English extras missing: Arabic content stays */ }
 }
 // Word meanings, each from a named commentary. Missing or broken: texts show without them.
-try { setMeanings(await (await fetch(new URL('../data/meanings.json', import.meta.url))).json()); } catch { /* no meanings */ }
+// Word meanings and short explanations load together, before anything opens.
+const getJson = f => fetch(new URL(`../data/${f}`, import.meta.url)).then(r => r.json()).catch(() => null);
+// The explanations (larger) are awaited only on a seed's own page, which opens it at once.
+const explainP = getJson('explain.json').then(x => { if (x) setExplain(x); });
+const meanings = await getJson('meanings.json');
+if (meanings) setMeanings(meanings);
+if (document.querySelector('meta[name="athar-seed"]')) await explainP;
 
 // The server library is large, so it is fetched only when first needed.
 const loadSupabase = () => new Promise((resolve, reject) => {
@@ -153,6 +159,7 @@ function renderMenu() {
     <div class="mrow"><span>${tr('المظهر', 'Theme')}</span>${seg('theme', [['', tr('تلقائي', 'Auto')], ['light', tr('فاتح', 'Light')], ['dark', tr('داكن', 'Dark')]], store.theme())}</div>
     <div class="mrow"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'عربي'], ['en', 'English']], isEn() ? 'en' : 'ar')}</div>
     <div class="mrow"><span>${tr('تذكير يومي', 'Daily reminder')}</span><button type="button" class="linkish" data-daily>${store.daily().length ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
+    <div class="mrow"><button type="button" class="linkish" data-about>${tr('عن الموقع', 'About')}</button><button type="button" class="linkish" data-privacy>${tr('الخصوصية', 'Privacy')}</button></div>
     ${deps.place?.pick ? `<div class="mrow"><span>${tr('المدينة', 'City')}</span><button type="button" class="linkish" data-city>${esc(cityLabel(deps.place.city))}</button></div>` : ''}`;
 }
 const openMenu = on => { renderMenu(); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); };
@@ -164,6 +171,8 @@ menu.addEventListener('click', e => {
   if (l && l.dataset.lang !== (isEn() ? 'en' : 'ar')) switchLang(l.dataset.lang);
   if (e.target.closest('[data-city]')) openMenu(false);
   if (e.target.closest('[data-daily]')) { openMenu(false); openSheet(null, 'daily'); }
+  if (e.target.closest('[data-about]')) { openMenu(false); openSheet(null, 'about'); }
+  if (e.target.closest('[data-privacy]')) { openMenu(false); openSheet(null, 'privacy'); }
 });
 document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.set-wrap')) openMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { openMenu(false); setBtn.focus(); } });
@@ -190,6 +199,8 @@ document.addEventListener('click', e => {
   const seed = e.target.closest('[data-seed]'); if (seed) { wantCode(); return openSheet(Number(seed.dataset.seed), 'detail'); }
 });
 $('replay').addEventListener('click', () => openSheet(null, 'intro'));
+$('about-btn').addEventListener('click', () => openSheet(null, 'about'));
+$('privacy-btn').addEventListener('click', () => openSheet(null, 'privacy'));
 window.addEventListener('hashchange', route);
 
 renderAll(); route();

@@ -45,5 +45,5 @@ export function translatePage(doc = document) {
   for (const el of doc.querySelectorAll('[data-en-title]')) el.setAttribute('title', el.dataset.enTitle);
   const t = doc.querySelector('meta[name="description"]');
   if (t) t.content = 'A seed for this moment from the Quran and the two Sahihs. Act on it, then send it to someone you love.';
-  doc.title = 'Athar Chain';
+  doc.title = 'Daily Athar';
 }

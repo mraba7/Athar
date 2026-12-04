@@ -1,9 +1,11 @@
 """English layer for the seeds: web/data/seeds.en.json, one entry per seed, same order.
 Titles, hints and quizzes are ours (UI text). The translation of each text is published work,
-never ours: hadith from the English editions of Sahih al-Bukhari and Sahih Muslim (the same
-hadith-json dataset the Arabic comes from, full narration), Quran from Sahih International
-(api.quran.com translation 20), cached in tools/en_quran.json.
-Usage: python3 -I tools/build_en.py [--fetch]"""
+never ours, shown unchanged and only where it fits our Arabic exactly (see fetch_enc.py):
+Quran from Saheeh International via QuranEnc.com (tools/en_quran.json); hadith from HadeethEnc.com
+(tools/hadeethenc.json) when its Arabic wording is ours letter for letter. Otherwise no
+translation is shown. Also writes web/data/explain.json: the short explanation and lessons of
+each matching hadith, in Arabic and English, from HadeethEnc.com.
+Usage: python3 -I tools/build_en.py"""
 import sys,os,json,re,urllib.request
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from lib import B,M
@@ -116,32 +118,25 @@ def keys():
     for s in S:
         if s['ref'][0]=='Q': yield s['ref'][1:]
         if s.get('verses'): yield from (f"{SURA_NO[s['verses']['sura']]}:{v['n']}" for v in s['verses']['items'])
-if '--fetch' in sys.argv:
-    for k in keys():
-        if k in QE: continue
-        u=f'https://api.quran.com/api/v4/verses/by_key/{k}?translations=20'
-        req=urllib.request.Request(u,headers={'User-Agent':'athar-build/1.0','Accept':'application/json'})
-        t=json.load(urllib.request.urlopen(req,timeout=20))['verse']['translations'][0]['text']
-        QE[k]=re.sub(r'<sup[^>]*>.*?</sup>','',t).strip(); print(k,'ok')
-    json.dump(dict(sorted(QE.items(),key=lambda kv:[int(x) for x in kv[0].split(':')])),open(QF,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
-
-def hadith_en(ref):
-    bk=B if ref[0]=='B' else M; h=[x for x in bk if x['idInBook']==int(ref[1:])][0]['english']
-    t=re.sub(r'\s+',' ',(h['narrator']+' '+h['text']).replace('Mes- senger','Messenger').replace('upgn','upon')).strip()
-    return t
+HE=json.load(open(os.path.join(HERE,'hadeethenc.json'),encoding='utf-8'))
+def hadith_en(n):
+    h=HE.get(str(n)); return h['en'] if h and h.get('en') else None
 out=[]
-for s,(title,hint,q,opts,pre) in zip(S,EN):
+for n,(s,(title,hint,q,opts,pre)) in enumerate(zip(S,EN),1):
     assert len(opts)==len(s['opts'])
     assert bool(pre)==bool(s['pre']),(s['title'],pre)
     e=dict(title=title,hint=hint,q=q,opts=opts,pre=pre,nar=nar(s['nar']),src=SRC[s['src']],srcShort=SHORT[s['src']],lafz=LAFZ[s['lafz']])
     if s['ref'][0]=='Q':
-        k=s['ref'][1:]; e['tr']=QE[k]; e['trBy']='Sahih International'; e['sura']=SURA_EN[s['sura']]
+        k=s['ref'][1:]; e['tr']=QE[k]; e['trBy']='Saheeh International, QuranEnc.com'; e['sura']=SURA_EN[s['sura']]
     else:
-        e['tr']=hadith_en(s['ref']); e['trBy']=('Sahih al-Bukhari' if s['ref'][0]=='B' else 'Sahih Muslim')+', English edition (full narration)'
+        e['tr']=hadith_en(n); e['trBy']='HadeethEnc.com' if e['tr'] else ''
     if s.get('verses'):
         e['verses']=[QE[f"{SURA_NO[s['verses']['sura']]}:{v['n']}"] for v in s['verses']['items']]
         e['sura']=SURA_EN[s['verses']['sura']]
     out.append(e)
 OUT=os.path.join(ROOT,'web','data','seeds.en.json')
 json.dump(out,open(OUT,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
-print('wrote',len(out))
+print('wrote',len(out),'·',sum(1 for e in out if e['tr']),'with a translation')
+EX={str(n):{'ar':h['explanation_ar'],'hints_ar':h['hints_ar'],'en':h.get('explanation_en'),'hints_en':h.get('hints_en') or []} for n,h in HE.items() if h.get('explanation_ar')}
+json.dump(EX,open(os.path.join(ROOT,'web','data','explain.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+print('explanations for',len(EX),'hadith')

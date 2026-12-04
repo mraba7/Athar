@@ -5,13 +5,14 @@ import { tr, setLang, plural } from '../web/src/i18n.js';
 const seeds = JSON.parse(readFileSync(new URL('../web/data/seeds.json', import.meta.url)));
 const en = JSON.parse(readFileSync(new URL('../web/data/seeds.en.json', import.meta.url)));
 
-test('every seed has its English layer with a published translation', () => {
+test('every seed has its English layer; a translation only from a published source', () => {
   assert.equal(en.length, seeds.length);
   en.forEach((e, i) => {
-    for (const k of ['title', 'hint', 'q', 'tr', 'trBy', 'src', 'srcShort']) assert.ok(e[k], `${i + 1}: ${k}`);
+    for (const k of ['title', 'hint', 'q', 'src', 'srcShort']) assert.ok(e[k], `${i + 1}: ${k}`);
+    if (e.tr) assert.ok(['HadeethEnc.com', 'Saheeh International, QuranEnc.com'].includes(e.trBy), `${i + 1}: source`);
     assert.equal(e.opts.length, seeds[i].opts.length, `${i + 1}: options`);
     assert.equal(!!e.pre, !!seeds[i].pre, `${i + 1}: pre`);
-    if (seeds[i].ref.startsWith('Q')) assert.equal(e.trBy, 'Sahih International');
+    if (seeds[i].ref.startsWith('Q')) assert.ok(e.tr && e.trBy.startsWith('Saheeh International'), `${i + 1}: verse translation`);
     if (seeds[i].verses) assert.equal(e.verses.length, seeds[i].verses.items.length);
   });
 });

@@ -61,7 +61,11 @@ test fails if it is not in the text or has no source.
 - `fetch_qpc.py 2:255 …` stores verses in the King Fahd Complex Hafs text (`qpc_hafs.json`,
   from api.quran.com `text_qpc_hafs`). `build_seeds.py` takes every verse from it, and
   `verify_quran.py` (online) and `tests/quran.test.js` (offline) check it letter for letter.
-- `build_en.py [--fetch]` writes `web/data/seeds.en.json`: our English titles, hints and quizzes,
-  plus published translations only: Sahih International for verses (`en_quran.json`), and the
-  English editions of the two Sahihs (full narration) for hadith. Order: build_seeds → build_en
+- `fetch_enc.py` (online) stores the published translations: Saheeh International from
+  QuranEnc.com for verses (`en_quran.json`), and from HadeethEnc.com every hadith whose Arabic
+  wording matches ours exactly, with its explanation and lessons (`hadeethenc.json`).
+- `build_en.py` writes `web/data/seeds.en.json` (our English titles, hints and quizzes plus those
+  translations, unchanged and with the source named) and `web/data/explain.json` (the short
+  explanations). A hadith with no exact match shows an honest "not available yet" note.
+  Order: build_seeds → fetch_enc (when sources change) → build_en
   → build_og → build_pages.

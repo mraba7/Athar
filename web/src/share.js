@@ -27,7 +27,7 @@ export function waText(seed, link) {
     : `${seed.text}\n${seed.nar} · ${srcLabel(seed)}`;
   if (isEn()) {
     const t = seed.en?.tr ? `\n\n“${seed.en.tr}” (${seed.en.trBy})` : '';
-    return `A seed from Athar Chain 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}`;
+    return `A seed from Daily Athar 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}`;
   }
   return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\nاعمل بها ثم أكّد من هنا:\n${link}`;
 }

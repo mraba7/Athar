@@ -14,7 +14,7 @@ import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
 import { canRecord, voiceHtml, wireVoice } from './voice.js';
 import { shareImage } from '../storyimage.js';
 import { storyBlob, storyFonts } from '../draw/story.js';
-import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, sendWays, copyText, sourceLine } from './parts.js';
+import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, sendWays, copyText, sourceLine, explainOf } from './parts.js';
 
 const $ = id => document.getElementById(id);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,7 +57,7 @@ function view(step) {
       <p class="pre">${tr('قلها، واضغط الدائرة', 'Say it, then tap the circle')}</p>
       <button type="button" class="tapper try-tap" data-act="try" aria-label="${tr('قلتها', 'I said it')}"><span><b>${ar(0)}</b></span></button>
       <div id="try-after" hidden>
-      <p class="lead">${tr('هذي هي الفكرة كلها: كل وقت بذرة تناسبه من القرآن والصحيحين، تعمل بها ثم ترسلها، وكل من يعمل بها تطلع له ورقة في شجرتك.', 'That is the whole idea: each moment has a seed from the Quran and the two Sahihs. Act on it, send it on, and everyone who acts on it grows a leaf on your tree.')}</p>
+      <p class="lead">${tr('هذه هي الفكرة كلها: كل وقت بذرة تناسبه من القرآن والصحيحين، تعمل بها ثم ترسلها، وكل من يعمل بها تطلع له ورقة في شجرتك.', 'That is the whole idea: each moment has a seed from the Quran and the two Sahihs. Act on it, send it on, and everyone who acts on it grows a leaf on your tree.')}</p>
       <ol class="intro" hidden>
         <li><div><b>${tr('بذرة تناسب وقتك', 'A seed for your moment')}</b><span>${tr('ذكر أو دعاء أو سنة من القرآن والصحيحين، بحسب ساعتك ويومك: الصباح، قبل النوم، الاثنين، الجمعة.', 'A dhikr, dua or sunnah from the Quran and the two Sahihs, chosen by your hour and day: morning, bedtime, Monday, Friday.')}</span></div></li>
         <li><div><b>${tr('اعمل بها ثم أرسلها', 'Act on it, then send it')}</b><span>${tr('قلها الآن بضغطة مع كل مرة، ثم أرسلها لمن تحب.', 'Say it now, tapping each time, then send it to someone you love.')}</span></div></li>
@@ -69,13 +69,58 @@ function view(step) {
       <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
       <div class="verified">${ICON_CHECK}<div><b>${isQ(s) ? tr(`القرآن الكريم، سورة ${esc(s.sura)} آية ${ar(s.ayah)}`, `The Quran, Surah ${esc(s.sura)}, verse ${s.ayah}`) : tr('صحيح: ', 'Sahih: ') + esc(srcLabel(s))}</b><span>${isQ(s) ? tr('بنص مصحف المدينة (مجمع الملك فهد).', 'Arabic text of the King Fahd Complex Mushaf.') : tr('النص منقول حرفياً من مصدره.', 'The Arabic is copied word for word from its source.')}</span></div></div>
       <div class="hint"><b>${tr('العمل', 'To do')}</b>${esc(s.hint)}</div>
+      ${explainBlock(cur)}
       ${senders.has(cur) ? `<p class="from">${senders.get(cur) ? `${tr('وصلتك هذه البذرة من', 'This seed reached you from')} <b>${esc(senders.get(cur))}</b>.` : tr('وصلتك هذه البذرة ممن أحبّ لك الخير.', 'This seed reached you from someone who wishes you good.')} ${tr('إذا عملت بها كُتبت له ورقة في شجرته.', 'If you act on it, a leaf grows on their tree.')}</p>` : ''}
       <div class="actions"><button type="button" class="btn" data-act="start">${actLabel(s)}</button></div>
       ${sendRow(deps.seeds, cur, deps.canVoice)}
       <div class="row-links"><button type="button" class="linkish fav" data-act="fav" aria-pressed="${deps.store.favs().includes(cur)}">${favLabel(deps.store.favs().includes(cur))}</button>
-      <button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird')}</button>
-      <button type="button" class="linkish" data-act="copy-text">${tr('نسخ النص', 'Copy text')}</button></div>
+      ${deps.store.deeds() < 3 && !deps.store.wird().includes(cur) ? '' : `<button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird')}</button>`}
+      <button type="button" class="linkish" data-act="copy-text">${tr('نسخ النص', 'Copy text')}</button>
+      <button type="button" class="linkish" data-act="report">${tr('وجدت خطأ؟ أبلغنا', 'Found a mistake? Tell us')}</button></div>
       <p class="tiny center" id="wird-msg" role="status"></p></div>`;
+
+    case 'report': return head(tr('إبلاغ عن خطأ', 'Report a mistake')) + `<div class="body">
+      <h3 id="sheet-title">${isEn() ? `In “${esc(s.title)}”` : `في «${esc(s.title)}»`}</h3>
+      <p class="pre">${tr('اكتب الخطأ باختصار: في النص، أو التشكيل، أو المصدر، أو الترجمة. لا نطلب اسمك ولا بريدك.', 'Describe it briefly: the text, the vowels, the source or the translation. We do not ask for your name or email.')}</p>
+      <label class="sr" for="rep">${tr('الخطأ', 'The mistake')}</label>
+      <textarea id="rep" class="rep" rows="4" maxlength="500" placeholder="${tr('مثال: في الكلمة الثالثة خطأ في التشكيل', 'e.g. the third word has a wrong vowel')}"></textarea>
+      <div class="actions"><button type="button" class="btn" data-act="report-send">${tr('أرسل', 'Send')}</button></div>
+      <p class="tiny center" id="rep-msg" role="status"></p></div>`;
+
+    case 'about': return head(tr('عن الموقع', 'About')) + `<div class="body prose">
+      <h3 id="sheet-title">${tr('سلسلة الأثر', 'Daily Athar')}</h3>
+      <p>${tr('في كل وقت بذرة من القرآن الكريم أو من صحيحي البخاري ومسلم تناسب ذلك الوقت، تعمل بها ثم ترسلها لمن تحب، فيكون لك مثل أجر من عمل بها.', 'Each moment has a seed from the Quran or from the Sahihs of al-Bukhari and Muslim that suits it. You act on it, then send it to someone you love, and you share the reward of whoever acts on it.')}</p>
+      <h4>${tr('منهج النصوص', 'How the texts are chosen')}</h4>
+      <ul><li>${tr('الأحاديث من صحيح البخاري وصحيح مسلم فقط، ونص كل حديث منقول حرفيًا مع ذكر مصدره.', 'Hadith come only from Sahih al-Bukhari and Sahih Muslim, each copied word for word with its source.')}</li>
+      <li>${tr('الآيات بنص مصحف المدينة من مجمع الملك فهد لطباعة المصحف الشريف.', 'Verses are the text of the Madinah Mushaf of the King Fahd Complex.')}</li>
+      <li>${tr('تُربط البذرة بوقت أو يوم فقط إذا ذكر النص نفسه ذلك الوقت.', 'A seed is tied to a time or day only when the text itself names it.')}</li>
+      <li>${tr('الشرح المختصر منقول كما هو من موسوعة الأحاديث النبوية المترجمة (HadeethEnc.com)، ومعاني الكلمات من فتح الباري لابن حجر والنهاية لابن الأثير.', 'Short explanations are quoted unchanged from the Encyclopedia of Translated Prophetic Hadiths (HadeethEnc.com); word meanings from Ibn Hajar and Ibn al-Athir.')}</li>
+      <li>${tr('الترجمة الإنجليزية منشورة وغير معدّلة: للقرآن ترجمة Saheeh International عبر QuranEnc.com، وللأحاديث HadeethEnc.com حين يطابق لفظها لفظنا حرفيًا.', 'English translations are published and unchanged: Saheeh International via QuranEnc.com for the Quran, and HadeethEnc.com for hadith whose wording matches ours exactly.')}</li></ul>
+      <h4>${tr('بلا تنافس', 'No competition')}</h4>
+      <p>${tr('لا ترتيب ولا مقارنة بين الناس ولا عدّاد للأجور. شجرتك لا يراها غيرك.', 'No ranking, no comparing people, no reward counters. Nobody else sees your tree.')}</p>
+      <h4>${tr('وجدت خطأ؟', 'Found a mistake?')}</h4>
+      <p>${tr('في صفحة كل بذرة رابط «وجدت خطأ؟ أبلغنا»، ويصلنا بلاغك دون اسم أو بريد.', 'Every seed has a “Found a mistake?” link; your note reaches us without a name or email.')}</p>
+      <p><button type="button" class="linkish" data-act="privacy">${tr('الخصوصية', 'Privacy')}</button></p></div>`;
+
+    case 'privacy': return head(tr('الخصوصية', 'Privacy')) + `<div class="body prose">
+      <h3 id="sheet-title">${tr('ماذا نحفظ عنك', 'What we keep about you')}</h3>
+      <ul><li>${tr('رمزًا عشوائيًا من ستة أحرف بدل الاسم والبريد، ولا حساب ولا كلمة مرور.', 'A random six-letter code instead of a name or email; no account, no password.')}</li>
+      <li>${tr('مدينتك، من المنطقة الزمنية لجهازك أو من اختيارك. لا نستخدم موقع GPS أبدًا.', 'Your city, from your device’s time zone or your choice. We never use GPS.')}</li>
+      <li>${tr('اسمك إن كتبته بنفسك.', 'Your name, only if you typed one.')}</li>
+      <li>${tr('البذور التي فتحتها أو عملت بها أو أرسلتها، ومن وصلتك عن طريقه.', 'Seeds you opened, acted on or sent, and who they reached you through.')}</li>
+      <li>${tr('عنوان الإشعارات وأوقات التذكير إن فعّلتها، ومحفوظاتك ولغتك.', 'Your notification address and reminder times if you turned them on, your saved seeds and language.')}</li></ul>
+      <h4>${tr('ما لا نحفظه', 'What we never keep')}</h4>
+      <p>${tr('رقم الجوال، والبريد، والموقع الدقيق، وجهات الاتصال، والتسجيلات الصوتية (تبقى في جهازك).', 'Phone number, email, exact location, contacts, voice recordings (they stay on your device).')}</p>
+      <h4>${tr('من يرى ماذا', 'Who sees what')}</h4>
+      <p>${tr('شجرتك وأرقامها لا يراها غيرك. ومن تصله بذورك يرى اسمك إن كتبته، وإلا «شخص من مدينتك».', 'Only you see your tree and its numbers. People your seeds reach see your name if you set one, otherwise “someone in your city”.')}</p>
+      <div class="actions"><button type="button" class="btn danger" data-act="delete-ask">${tr('احذف كل بياناتي', 'Delete all my data')}</button></div>
+      <p class="tiny center" id="del-msg" role="status"></p></div>`;
+
+    case 'delete-ask': return head(tr('حذف البيانات', 'Delete data')) + `<div class="body center">
+      <h3 id="sheet-title">${tr('متأكد؟', 'Are you sure?')}</h3>
+      <p class="pre">${tr('ستُحذف شجرتك وأوراقها ومحفوظاتك وتذكيراتك من الخادم ومن هذا الجهاز، ولا يمكن استرجاعها.', 'Your tree, its leaves, your saved seeds and reminders will be removed from the server and this device. This cannot be undone.')}</p>
+      <div class="actions"><button type="button" class="btn danger" data-act="delete-now">${tr('نعم، احذف', 'Yes, delete')}</button><button type="button" class="btn ghost" data-act="privacy">${tr('تراجع', 'Go back')}</button></div>
+      <p class="tiny center" id="del-msg" role="status"></p></div>`;
 
     case 'act':
       if (a.t === 'do') {
@@ -121,7 +166,7 @@ function view(step) {
     case 'reminded': return head(tr('نويت', 'Intention made')) + `<div class="body"><div class="done">${ICON_SPROUT}
       <h3 id="sheet-title">${tr('وفّقك الله', 'May Allah help you')}</h3>
       <p>${isEn() ? `We'll remind you ${esc((choices[picked]?.label ?? '').toLowerCase())} with a notification; answer right from it: “Yes” or “Not yet”.` : `نذكّرك ${esc(choices[picked]?.label ?? '')} بإشعار، وتجاوب منه مباشرة: «نعم» أو «ليس بعد».`}</p></div>
-      <p class="note">${tr('صار لك برعم في شجرتك، ويصير ورقة إذا أجبت «نعم».', 'A bud is now on your tree; it becomes a leaf when you answer “Yes”.')}</p>
+      <p class="note">${tr('نبت لك برعم في شجرتك، ويصبح ورقة إذا أجبت «نعم».', 'A bud is now on your tree; it becomes a leaf when you answer “Yes”.')}</p>
       ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
 
     case 'print': {
@@ -137,7 +182,7 @@ function view(step) {
         ${isEn() && s.en?.tr && s.en.tr.length <= 320 ? `<p class="pc-tr" lang="en" dir="ltr">${esc(s.en.tr)}<small> (${esc(s.en.trBy)})</small></p>` : ''}
         <p class="pc-s"${isEn() ? ' lang="en" dir="ltr"' : ''}>${isQ(s) ? esc(isEn() ? `Quran, ${s.sura} ${s.ref.slice(1)}` : ayahRef(s)) : esc(srcLabel(s))}</p>
         <div class="pc-q"><span id="qr" class="qr"></span><span class="pc-l"${isEn() ? ' lang="en" dir="ltr"' : ''}>${tr('امسح الرمز واعمل بها', 'Scan it, then act on it')}<br><small dir="ltr" id="purl">${esc(url.replace(/^https:\/\//, ''))}</small></span></div>
-        <span class="pc-f">🌱 ${tr('سلسلة الأثر', 'Athar Chain')}</span>
+        <span class="pc-f">🌱 ${tr('سلسلة الأثر', 'Daily Athar')}</span>
       </div>
       <div class="actions"><button type="button" class="btn" data-act="print-now">${tr('اطبعها أو احفظها PDF', 'Print or save as PDF')}</button></div></div>`;
     }
@@ -187,7 +232,7 @@ function view(step) {
     case 'share': return head(`${tr('إرسال بذرة', 'Send seed')} ${pad(cur + 1)}`) + `<div class="body">
       <h3 id="sheet-title">${tr('هكذا تصل بذرتك', 'How your seed arrives')}</h3>
       <div class="card-prev"><h4>${esc(s.title)}</h4>${matn(s)}
-        <div class="base"><span class="mark">${ICON_MARK}${tr('سلسلة الأثر', 'Athar Chain')}</span>${stamp(s)}</div></div>
+        <div class="base"><span class="mark">${ICON_MARK}${tr('سلسلة الأثر', 'Daily Athar')}</span>${stamp(s)}</div></div>
       <p class="tiny">${tr('يصل النص كاملاً داخل المحادثة مع الرابط.', 'The full text arrives in the chat, with the link.')}</p>
       <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}</div>
       ${sendWays(cur, deps.canVoice)}
@@ -293,7 +338,7 @@ function show(step) {
 
 /** Hand my recording to the phone's share sheet with the link; save it where that is refused. */
 async function sendVoice(file) {
-  const s = deps.seeds[cur], text = `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')} 🌱\n${linkOf(cur)}`;
+  const s = deps.seeds[cur], text = `${s.title} · ${tr('سلسلة الأثر', 'Daily Athar')} 🌱\n${linkOf(cur)}`;
   passed(cur);
   const how = await shareImage(file, text, navigator, f => saveFile(f, URL.createObjectURL(f)));
   if (how === 'saved') { copyText(linkOf(cur), document.createElement('button')); return tr('حُفظ التسجيل في جهازك ونُسخ الرابط. أرسلهما معاً.', 'The recording is saved and the link copied. Send them together.'); }
@@ -328,6 +373,14 @@ function commit() {
   document.getElementById('undo')?.remove();
 }
 function finish() { commit(); pending = { i: cur, cnt, t: setTimeout(commit, 6000) }; show('medone'); }
+/** The short explanation of a hadith, quoted from HadeethEnc.com, folded until opened. */
+function explainBlock(i) {
+  const x = explainOf(i); if (!x) return '';
+  const en = isEn() && x.en, text = en ? x.en : x.ar, hints = (en ? x.hints_en : x.hints_ar) || [];
+  return `<details class="explain"${en ? ' lang="en" dir="ltr"' : ''}><summary>${tr('شرح مختصر', 'Short explanation')}</summary>
+    <p>${esc(text)}</p>${hints.length ? `<ul>${hints.slice(0, 4).map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+    <span class="src-note">— ${tr('موسوعة الأحاديث النبوية المترجمة', 'Encyclopedia of Translated Prophetic Hadiths')} (HadeethEnc.com)</span></details>`;
+}
 const favLabel = on => (on ? tr('♥ محفوظة', '♥ Saved') : tr('♡ احفظها', '♡ Save it'));
 let lock = null;   // keeps the screen on while counting
 const keepAwake = on => {
@@ -357,13 +410,31 @@ function onClick(e) {
       clearTimeout(pending.t); const back = pending.cnt; pending = null;
       cnt = Math.max(0, s.act.n > 1 ? Math.min(back, s.act.n - 1) : back); return show('act');
     }
+    case 'report': case 'about': case 'privacy': case 'delete-ask': return show(act);
+    case 'report-send': {
+      const body = $('rep').value.trim();
+      if (body.length < 3) { $('rep-msg').textContent = tr('اكتب الخطأ أولًا.', 'Write the mistake first.'); return; }
+      b.disabled = true;
+      return void deps.backend.report(cur + 1, body, isEn() ? 'en' : 'ar').then(ok => {
+        $('rep-msg').textContent = ok ? tr('وصلنا بلاغك، جزاك الله خيرًا.', 'Thank you, we received it.') : tr('تعذّر الإرسال الآن. حاول بعد قليل.', 'Could not send now. Try again shortly.');
+        if (!ok) b.disabled = false;
+      });
+    }
+    case 'delete-now': {
+      b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
+      return void deps.backend.deleteMe().then(ok => {
+        if (!ok) { $('del-msg').textContent = tr('تعذّر الحذف الآن. حاول بعد قليل.', 'Could not delete now. Try again shortly.'); b.disabled = false; b.textContent = tr('نعم، احذف', 'Yes, delete'); return; }
+        try { for (const k of Object.keys(localStorage)) if (k.startsWith('athar.') || k.startsWith('sb-')) localStorage.removeItem(k); } catch { /* ignore */ }
+        location.replace(location.pathname);
+      });
+    }
     case 'pmine': case 'pall': printMine = act === 'pmine'; return show('print');
     case 'print-now': passed(cur); return printCard($('pcard'));
     case 'daily-save': {
       const slots = [...$('sheet').querySelectorAll('[data-slot]')].filter(x => x.checked).map(x => x.dataset.slot);
       b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
       const lang = isEn() ? 'en' : 'ar';
-      const done = ok => { deps.store.setDaily(ok ? slots : deps.store.daily()); $('daily-msg').textContent = ok ? (slots.length ? tr('تمام، بنذكّرك في الأوقات اللي اخترتها.', 'Done: we’ll remind you at the times you chose.') : tr('أوقفنا التذكير اليومي.', 'Daily reminders are off.')) : tr('ما قدرنا نفعّل الإشعارات. تأكد أنك سمحت بها للموقع.', 'Could not turn on notifications. Check that the site may send them.'); b.disabled = false; b.textContent = tr('حفظ', 'Save'); };
+      const done = ok => { deps.store.setDaily(ok ? slots : deps.store.daily()); $('daily-msg').textContent = ok ? (slots.length ? tr('تم، سنذكّرك في الأوقات التي اخترتها.', 'Done: we’ll remind you at the times you chose.') : tr('أوقفنا التذكير اليومي.', 'Daily reminders are off.')) : tr('تعذّر تفعيل الإشعارات. تأكد من السماح بها للموقع.', 'Could not turn on notifications. Check that the site may send them.'); b.disabled = false; b.textContent = tr('حفظ', 'Save'); };
       if (!slots.length) return void deps.backend.setDaily([], lang).then(() => done(true));
       return void enablePush(deps.backend, deps.store)
         .then(on => (on ? deps.backend.setDaily(dailyItems(deps.seeds, deps.place, deps.now(), slots), lang) : false))
@@ -428,11 +499,11 @@ function onClick(e) {
       const save = f => saveFile(f, made.url);
       passed(cur);
       if (act === 'st-save') { save(file); msg.textContent = SAVED; return; }
-      return void shareImage(file, `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')}\n${linkOf(cur)}`, navigator, save)
+      return void shareImage(file, `${s.title} · ${tr('سلسلة الأثر', 'Daily Athar')}\n${linkOf(cur)}`, navigator, save)
         .then(how => { msg.textContent = how === 'saved' ? SAVED : ''; });
     }
     case 'st-share': {
-      const data = { title: s.title, text: `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')}`, url: linkOf(cur) };
+      const data = { title: s.title, text: `${s.title} · ${tr('سلسلة الأثر', 'Daily Athar')}`, url: linkOf(cur) };
       passed(cur);
       return void shareLink(data, navigator, url => copyText(url, b, tr('نُسخ الرابط', 'Link copied')));
     }

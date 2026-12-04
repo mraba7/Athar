@@ -5,7 +5,7 @@
   --paper: #FAF8F2; --surface: #FFFEFA; --ink: #17251E; --muted: #66736B; --line: #E3DFD3;
   --leaf: #1F6A45; --leaf-2: #5E9F72; --on-leaf: #FFFEFA; --bark: #6A4B32;
   --gold: #B08A32; --flower: #D4718A; --grain: #CB9A2E; --date: #7C4120; --date-2: #9C5A2C;
-  --c-dua: #A96D12; --c-dhikr: #2C7448; --c-sunnah: #256A7E; --c-khuluq: #A14E38; --c-ayah: #4E4391;
+  --c-dua: #9A630F; --c-dhikr: #2C7448; --c-sunnah: #256A7E; --c-khuluq: #A14E38; --c-ayah: #4E4391;
   --font-text: 'Amiri', 'Traditional Arabic', serif;
   --font-quran: 'Amiri Quran', 'Amiri', serif;
   --font-ui: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
@@ -572,3 +572,27 @@ html[dir="ltr"] .nextp .np-all::after { content: "›"; }
 /* footer: same side margin, less empty space under it */
 footer { margin-top: var(--s6); padding-block: var(--s4) var(--s5); }
 footer p { line-height: 1.7; }
+
+/* ---------- about, privacy, report, explanation ---------- */
+.prose h4 { margin: var(--s3) 0 0; font-size: 1rem; }
+.prose p, .prose li { font-size: .95rem; line-height: 1.8; margin: 0; }
+.prose ul { margin: 0; padding-inline-start: 20px; display: grid; gap: var(--s1); }
+.btn.danger { background: #9B1C1C; color: #fff; }
+.rep { width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); padding: var(--s3); font: inherit; font-size: 1rem; resize: vertical; }
+.rep:focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }
+.explain { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); padding: var(--s2) var(--s3); }
+.explain summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.explain p { margin: var(--s2) 0 0; font-family: var(--font-text); font-size: 1.05rem; line-height: 1.9; }
+.explain[lang="en"] p { font-family: var(--font-ui); font-size: .95rem; line-height: 1.65; }
+.explain ul { margin: var(--s2) 0 0; padding-inline-start: 20px; font-size: .9rem; display: grid; gap: 4px; }
+.explain .src-note { display: block; margin-top: var(--s2); font-size: .78rem; color: var(--muted); }
+.tr.none { color: var(--muted); font-size: .88rem; font-style: italic; }
+.foot-links { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+
+/* small gold text needs at least 4.5:1 against the page: a deeper gold in light mode
+   (#8C6A1E is 4.7:1 on the paper); the big decorative gold stays as it was. */
+:root { --gold-ink: #8C6A1E; }
+:root[data-theme="dark"] { --gold-ink: var(--gold); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gold-ink: var(--gold); } }
+.today .lbl, .verses .vh, .ghint, .ghost-tag, .lbl, .season-card .lbl { color: var(--gold-ink); }
+.ghost-tag { border-color: var(--gold-ink); }

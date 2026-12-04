@@ -51,18 +51,18 @@ function seasonCard(seeds, c) {
     <div class="season-seeds">${c.idx.map(i => `<button type="button" data-seed="${i}">${esc(seeds[i].title)}</button>`).join('')}</div></section>`;
 }
 const SHARE_ICON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-/** "Keep Athar Chain on your screen": from the second day of visits until installed or dismissed. */
+/** "Keep Daily Athar on your screen": from the second day of visits until installed or dismissed. */
 function installCard() {
   const steps = isIOS()
     ? [tr(`اضغط زر المشاركة ${SHARE_ICON} في سفاري`, `Tap Share ${SHARE_ICON} in Safari`), tr('اختر «إضافة إلى الشاشة الرئيسية»', 'Choose “Add to Home Screen”'), tr('اضغط «إضافة»', 'Tap “Add”')]
     : [tr('افتح قائمة المتصفح ⋮', 'Open the browser menu ⋮'), tr('اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»', 'Choose “Add to Home screen” or “Install app”')];
   const body = inApp()
-    ? `<p class="sub">${tr('أنت فاتح الموقع من داخل تطبيق. انسخ الرابط وافتحه في سفاري أو كروم، ومن هناك تقدر تثبّته.', 'You opened this inside another app. Copy the link and open it in Safari or Chrome to install it from there.')}</p>
+    ? `<p class="sub">${tr('فتحت الموقع من داخل تطبيق آخر. انسخ الرابط وافتحه في سفاري أو كروم لتتمكن من تثبيته.', 'You opened this inside another app. Copy the link and open it in Safari or Chrome to install it from there.')}</p>
       <div class="inst-row"><button type="button" class="pill big wa" data-inst="copy">${tr('نسخ الرابط', 'Copy link')}</button><button type="button" class="pill big more" data-inst="later">${tr('لاحقًا', 'Later')}</button></div>`
-    : `<p class="sub">${tr('تفتح بضغطة مثل التطبيق، بدون متجر. وفي الآيفون تشتغل التذكيرات بعد التثبيت بس.', 'Opens with one tap like an app, no store needed. On iPhone, reminders work only after this.')}</p>
-      <div class="inst-row">${canPrompt() ? `<button type="button" class="pill big wa" data-inst="prompt">${tr('ثبّته الآن', 'Install now')}</button>` : `<button type="button" class="pill big wa" data-inst="how" aria-expanded="${showSteps}">${tr('كيف؟', 'How?')}</button>`}<button type="button" class="pill big more" data-inst="later">${tr('لاحقًا', 'Later')}</button></div>
+    : `<p class="sub">${tr('يفتح بضغطة مثل التطبيق، دون متجر. وفي الآيفون لا تعمل التذكيرات إلا بعد التثبيت.', 'Opens with one tap like an app, no store needed. On iPhone, reminders work only after this.')}</p>
+      <div class="inst-row">${canPrompt() ? `<button type="button" class="pill big wa" data-inst="prompt">${tr('ثبّته الآن', 'Install now')}</button>` : `<button type="button" class="pill big wa" data-inst="how" aria-expanded="${showSteps}">${tr('كيف أضيفه؟', 'How?')}</button>`}<button type="button" class="pill big more" data-inst="later">${tr('لاحقًا', 'Later')}</button></div>
       ${showSteps ? `<ol class="inst-steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>` : ''}`;
-  return `<section class="card inst-card"><div class="inst-h"><span class="inst-ic">${ICON_MARK}</span><h2>${tr('خلّ «سلسلة الأثر» على شاشتك', 'Keep Athar Chain on your home screen')}</h2></div>${body}</section>`;
+  return `<section class="card inst-card"><div class="inst-h"><span class="inst-ic">${ICON_MARK}</span><h2>${tr('أضف «سلسلة الأثر» إلى شاشتك', 'Keep Daily Athar on your home screen')}</h2></div>${body}</section>`;
 }
 /** The next of the five prayers after `date` (tomorrow's Fajr after Isha). */
 function nextPrayer(T, date, place) {
@@ -126,6 +126,8 @@ export function renderHome(root, deps) {
     ? `${tr('تعرض الآن وقتاً آخر:', 'Showing another time:')} <b>${DAYS[ctx.day]} · ${slotLabel(ctx.slot)}</b>`
     : `${esc(dateLine(date))} · <b>${slotLabel(ctx.slot)}</b>${city ? ' ' + city : ''}`;
   $('back-now').hidden = !simOn;
+  // Browsing other times comes after the first deed.
+  $('when').hidden = !store.deeds() && !simOn;
 
   // One line: the next prayer and how long until it; the five prayers open under it on demand.
   const P = real.T;
@@ -157,7 +159,7 @@ export function renderHome(root, deps) {
   // Review: seeds I acted on, asked again after three days (two weeks once answered right).
   const due = store.dueReviews().filter(i => seeds[i]?.q);
   $('review').innerHTML = due.length ? `<section class="card review-card" aria-label="${tr('راجع بذورك', 'Review your seeds')}">
-    <h2>${tr('راجع بذورك', 'Review your seeds')}</h2><p class="pre">${isEn() ? `${plural(Math.min(due.length, 3), 'seed', 'seeds')} you acted on. One minute, and it stays with you.` : `${due.length === 1 ? 'بذرة عملت بها' : `${ar(Math.min(due.length, 3))} بذور عملت بها`}. دقيقة وحدة وتثبت في ذاكرتك.`}</p>
+    <h2>${tr('راجع بذورك', 'Review your seeds')}</h2><p class="pre">${isEn() ? `${plural(Math.min(due.length, 3), 'seed', 'seeds')} you acted on. One minute, and it stays with you.` : `${due.length === 1 ? 'بذرة عملت بها' : `${ar(Math.min(due.length, 3))} بذور عملت بها`}. دقيقة واحدة لتثبت في ذاكرتك.`}</p>
     <button type="button" class="btn" data-review>${tr('ابدأ المراجعة', 'Start review')}</button></section>` : '';
 
   const next = T.main.slice(1).concat(T.tomorrow).slice(0, 4);

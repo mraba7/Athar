@@ -42,6 +42,10 @@ let MEANINGS = null;
 /** Sourced word meanings, loaded once at start: { ref: [{ w, m, src }] }. */
 export const setMeanings = m => { MEANINGS = m; };
 export const meaningOf = (ref, k) => MEANINGS?.[ref]?.[k] ?? null;
+// Short explanations of hadith from HadeethEnc.com, by seed number (1-based), when the wording is ours.
+let EXPLAIN = null;
+export const setExplain = x => { EXPLAIN = x; };
+export const explainOf = i => EXPLAIN?.[String(i + 1)] ?? null;
 const GHINT = 'athar.ghint';
 export const gHintSeen = () => { try { return localStorage.getItem(GHINT) === '1'; } catch { return true; } };
 export const gHintDone = () => { try { localStorage.setItem(GHINT, '1'); } catch { /* ignore */ } document.querySelectorAll('.ghint').forEach(p => p.remove()); };
@@ -55,7 +59,8 @@ export function matn(s, cls = '', meanings = MEANINGS) {
   const arAttr = isEn() ? ' lang="ar" dir="rtl"' : '';
   // Until the first word is opened, say once under the text that shaded words explain themselves.
   const hint = body.includes('class="g"') && !gHintSeen() ? `<p class="ghint">${tr('الكلمات المظلّلة لها شرح، اضغط عليها.', 'Shaded words have a meaning: tap one.')}</p>` : '';
-  return `<p class="matn ${isQ(s) ? 'q' : ''} ${cls}"${arAttr}>${body}</p>` + hint + (isEn() && s.en?.tr ? trBlock(s.en.tr, s.en.trBy) : '');
+  const noTr = isEn() && !isQ(s) && s.en && !s.en.tr ? '<p class="tr none" lang="en" dir="ltr">An English translation of this exact wording is not available yet.</p>' : '';
+  return `<p class="matn ${isQ(s) ? 'q' : ''} ${cls}"${arAttr}>${body}</p>` + hint + (isEn() && s.en?.tr ? trBlock(s.en.tr, s.en.trBy) : noTr);
 }
 /** A published English translation under the Arabic, with whose translation it is. */
 export const trBlock = (text, by) => `<p class="tr" lang="en" dir="ltr">${esc(text)}<span class="tr-by">— ${esc(by)}</span></p>`;

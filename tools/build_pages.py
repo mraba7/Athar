@@ -29,9 +29,11 @@ def swap(html, old, new):
 
 def page(template, site, seed, number, en=None):
     nn = f'{number:02d}'
-    app = 'Athar Chain' if en else APP
+    app = 'Daily Athar' if en else APP
     title = attr(f"{(en or seed)['title']} · {app}")
-    text = attr(seed['text'] if not en else (en['tr'][:280] + ('…' if len(en['tr']) > 280 else '')))
+    # English preview text: the published translation when there is one, else the English action
+    entext = (en or {}).get('tr') or (en or {}).get('hint', '')
+    text = attr(seed['text'] if not en else (entext[:280] + ('…' if len(entext) > 280 else '')))
     path = f'/s/{nn}/en/' if en else f'/s/{nn}/'
     image = f'/og/en/{nn}.jpg' if en else f'/og/{nn}.jpg'
     html = re.sub(r'<meta property="og:[^>]*>\n', '', template)
@@ -53,7 +55,7 @@ def page(template, site, seed, number, en=None):
 <meta name="twitter:card" content="summary_large_image">''')
     # The page sits two (English: three) folders down, so every local path climbs to the root.
     up = '../../../' if en else '../../'
-    html = re.sub(r'(href|src)="((?:styles|src|icons)/[^"]+|manifest\.webmanifest)"', lambda m: f'{m.group(1)}="{up}{m.group(2)}"', html)
+    html = re.sub(r'(href|src)="((?:styles|src|icons|fonts)/[^"]+|manifest\.webmanifest)"', lambda m: f'{m.group(1)}="{up}{m.group(2)}"', html)
     return html
 
 
