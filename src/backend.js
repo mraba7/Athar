@@ -155,6 +155,15 @@ export function createBackend({ url, key, load, store, captcha = async () => '' 
       if (!enabled) return false;
       try { return (await call('set_daily', { p_items: items, p_lang: lang })) >= 0; } catch { return false; }
     },
+    /** My saved seeds (numbers from 1), kept with my account. */
+    async setSaved(nums) {
+      if (!enabled || !store.code()) return false;
+      try { await call('set_saved', { p_seeds: nums }); return true; } catch { return false; }
+    },
+    async mySaved() {
+      if (!enabled || !store.code()) return null;
+      try { return await call('my_saved'); } catch { return null; }
+    },
     /** The language my notifications are written in. */
     async setLang(lang) {
       if (!enabled || !store.code()) return;

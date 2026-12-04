@@ -220,6 +220,14 @@ if (store.daily().length && store.push() === 'on' && canPush(backend)) backend.s
 else if (store.push() === 'on' && store.code()) backend.setLang(isEn() ? 'en' : 'ar');
 addEventListener('appinstalled', () => { store.setInstall('done'); renderAll(); });
 
+// Saved seeds also live with my account: join the two lists, and keep both the same.
+if (store.code()) backend.mySaved().then(srv => {
+  if (!Array.isArray(srv)) return;
+  const local = store.favs(), all = [...local, ...srv.map(n => n - 1).filter(i => seeds[i] && !local.includes(i))];
+  if (all.length !== local.length) { store.setFavs(all); renderAll(); }
+  if (all.length !== srv.length) backend.setSaved(all.map(i => i + 1));
+});
+
 // Someone who has shared before: bring their tree up to date, and say if it grew.
 if (store.code()) refreshTree(); else announceLeaves();
 

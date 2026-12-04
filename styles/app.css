@@ -507,3 +507,5 @@ html[lang="en"] .try .matn { text-align: center; }
 .seg.pseg { display: inline-flex; width: auto; gap: 4px; padding: 4px; }
 .seg.pseg button { flex: none; padding: 0 18px; min-height: 40px; white-space: nowrap; }
 .season-card .moon { top: -18px; bottom: auto; }
+.pc-tr { margin: 0; font-family: var(--font-ui); font-size: .82rem; line-height: 1.55; color: #33413a; text-align: left; }
+.pc-tr small { color: #6b776f; }
