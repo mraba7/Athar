@@ -66,6 +66,8 @@ export function createStore(storage = defaultStorage(), today = localDay) {
 
     /** How many times I acted on a seed, all days together: the roots of my tree. */
     deeds: () => Math.max(0, Number(read(K.deeds)) || 0),
+    /** A deed that is not one seed (a whole list of adhkar): it grows the roots too. */
+    addDeed() { write(K.deeds, String(this.deeds() + 1)); },
     /** Seed index → the last day I acted on it. */
     acted: () => { const a = readJson(K.acted, {}); return a && typeof a === 'object' && !Array.isArray(a) ? a : {}; },
 

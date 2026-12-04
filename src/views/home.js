@@ -8,7 +8,7 @@ import { flag, cityLabel } from '../place.js';
 import { inApp, isIOS, canPrompt, promptInstall, wantCard } from '../install.js';
 import { copyText } from './parts.js';
 import { tr, isEn, plural } from '../i18n.js';
-import { matn, sourceLine, sendRow, ICON_PIN, ICON_MARK } from './parts.js';
+import { matn, sourceLine, sendRow, catOf, ICON_PIN, ICON_MARK } from './parts.js';
 
 const DAY_ORDER = [6, 0, 1, 2, 3, 4, 5];           // week starts on Saturday
 const LONG_TEXT = 260;                              // longer texts are clamped on the home card
@@ -90,12 +90,12 @@ function ago(iso, now) {
 
 /** The seed's reach box: people who acted on it, sent it, countries, and the latest city. */
 function reachHtml(r, now) {
-  if (!r || !r.acted) return '';
-  const flags = (r.flags || []).map(flag).join('');
-  return `<div class="reach-box"><div class="reach-h"><span>${tr('أثر هذه البذرة', 'Where this seed went')}</span></div>
-    <ul class="nums"><li><b>${ar(r.countries || 1)}</b><span>${r.countries === 1 ? tr('دولة', 'country') : tr('دول', 'countries')}</span></li><li><b>${ar(r.acted)}</b><span>${tr('عمل بها', 'acted on it')}</span></li><li><b>${ar(r.sent)}</b><span>${tr('أرسلها', 'sent it')}</span></li></ul>
-    ${flags ? `<p class="flags" aria-label="${tr('الدول', 'Countries')}">${flags}</p>` : ''}
-    ${r.last?.city ? `<p class="last">${tr('آخر من عمل بها: شخص من', 'Last to act on it: someone in')} <b>${esc(cityLabel(r.last.city))}</b> <span>· ${ago(r.last.at, now)}</span></p>` : ''}</div>`;
+  // Nobody yet: say what sending does, in one quiet line.
+  if (!r || !r.acted) return `<p class="reach-line quiet">${tr('أرسلها، وكل من يعمل بها عن طريقك تنبت له ورقة في شجرتك 🌱', 'Send it: everyone who acts on it through you grows a leaf on your tree 🌱')}</p>`;
+  const many = (r.countries || 1) > 1, flags = many ? (r.flags || []).map(flag).join('') : '';
+  return `<p class="reach-line"><span class="rl-h">${tr('أثرها حتى الآن', 'So far')}</span>
+    <span><b>${ar(r.acted)}</b> ${tr('عمل بها', 'acted on it')}</span><span><b>${ar(r.sent)}</b> ${tr('أرسلها', 'sent it')}</span>${many ? `<span><b>${ar(r.countries)}</b> ${tr('دول', 'countries')} <i class="flags">${flags}</i></span>` : ''}</p>
+    ${r.last?.city ? `<p class="reach-last">${tr('آخر من عمل بها: شخص من', 'Last to act on it: someone in')} <b>${esc(cityLabel(r.last.city))}</b> · ${ago(r.last.at, now)}</p>` : ''}`;
 }
 
 async function fillReach(root, deps, i) {
@@ -164,7 +164,11 @@ export function renderHome(root, deps) {
 
   const next = T.main.slice(1).concat(T.tomorrow).slice(0, 4);
   $('next').innerHTML = (next.length
-    ? `<h2 class="next-h">${tr('بعدها', 'Next')}</h2><ul class="next">${next.map(x => `<li><button type="button" data-seed="${x.i}"><b>${esc(seeds[x.i].title)}</b><span class="when-l">${esc(x.why)}</span><span class="chev">${tr('‹', '›')}</span></button></li>`).join('')}</ul>`
+    ? `<h2 class="next-h">${tr('بعدها', 'Next')}</h2><ul class="next">${next.map(x => {
+      // Its kind, in its colour; the time only when it is not this same moment.
+      const c = catOf(seeds[x.i].cat), why = x.why !== f.why ? `<span class="when-l">${esc(x.why)}</span>` : '';
+      return `<li><button type="button" data-seed="${x.i}"><b>${esc(seeds[x.i].title)}</b>${why}<span class="kind" style="--c:var(${c?.c || '--leaf'})">${c?.one || ''}</span><span class="chev">${tr('‹', '›')}</span></button></li>`;
+    }).join('')}</ul>`
     : '') + `<button type="button" class="linkish" data-go="library" style="margin-top:8px">${tr('كل البذور', 'All seeds')} (${ar(seeds.length)})</button>`;
 
   $('slots').innerHTML = SLOTS.map(sl => {
@@ -176,6 +180,8 @@ export function renderHome(root, deps) {
 
   const leaves = store.people().filter(p => p.stage !== 'bud').length, deeds = store.deeds();
   $('mini-count').textContent = leaves ? tr(`شجرتك: ${ar(leaves)} ورقة`, `Your tree: ${plural(leaves, 'leaf', 'leaves')}`) : deeds ? tr('بدأت شجرتك من أعمالك', 'Your tree has started from your deeds') : tr('شجرتك تبدأ بأول عمل', 'Your tree starts with your first deed');
+  // Before any deed or leaf there is no tree to draw: a sprout stands in for it.
+  root.querySelector('.strip')?.classList.toggle('bare', !leaves && !deeds);
 
   const dl = $('done-line');
   dl.hidden = !done.size;

@@ -67,9 +67,10 @@ export function createAdhkarStore(storage = (() => { try { return globalThis.loc
     set(k, i, n, place, date) { mem = { ...mem, [k]: { tag: tagOf(k, place, date), i, n } }; save(); },
     /** I finished list k today (kept for the week row and the run of days; 60 days at most). */
     markDone(k, date) {
-      const days = { ...(mem.days || {}) }, d = dayOf(date);
+      const days = { ...(mem.days || {}) }, d = dayOf(date), first = !(days[k] || []).includes(d);
       days[k] = [...new Set([...(days[k] || []), d])].sort().slice(-60);
       mem = { ...mem, days }; save();
+      return first;   // the first time today
     },
     /** The last seven days ending today → [{ date, on }], and how many days in a row up to today. */
     week(k, date) {
