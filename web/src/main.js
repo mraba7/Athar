@@ -144,10 +144,13 @@ new MutationObserver(repaint).observe(document.documentElement, { attributes: tr
 // Large text for those who need it, remembered on this phone.
 // One settings button: text size, language, city.
 const applyBig = () => document.documentElement.classList.toggle('big', store.big());
+const applyTheme = () => { const t = store.theme(); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+applyTheme();
 const setBtn = $('set'), menu = $('menu');
 const seg = (k, opts, cur) => `<span class="mseg">${opts.map(([v, label]) => `<button type="button" data-${k}="${v}" aria-pressed="${v === cur}">${label}</button>`).join('')}</span>`;
 function renderMenu() {
   menu.innerHTML = `<div class="mrow"><span>${tr('حجم الخط', 'Text size')}</span>${seg('size', [['n', tr('عادي', 'Normal')], ['b', tr('كبير', 'Large')]], store.big() ? 'b' : 'n')}</div>
+    <div class="mrow"><span>${tr('المظهر', 'Theme')}</span>${seg('theme', [['', tr('تلقائي', 'Auto')], ['light', tr('فاتح', 'Light')], ['dark', tr('داكن', 'Dark')]], store.theme())}</div>
     <div class="mrow"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'عربي'], ['en', 'English']], isEn() ? 'en' : 'ar')}</div>
     <div class="mrow"><span>${tr('تذكير يومي', 'Daily reminder')}</span><button type="button" class="linkish" data-daily>${store.daily().length ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
     ${deps.place?.pick ? `<div class="mrow"><span>${tr('المدينة', 'City')}</span><button type="button" class="linkish" data-city>${esc(cityLabel(deps.place.city))}</button></div>` : ''}`;
@@ -155,7 +158,8 @@ function renderMenu() {
 const openMenu = on => { renderMenu(); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); };
 setBtn.addEventListener('click', () => openMenu(menu.hidden));
 menu.addEventListener('click', e => {
-  const s = e.target.closest('[data-size]'), l = e.target.closest('[data-lang]');
+  const s = e.target.closest('[data-size]'), l = e.target.closest('[data-lang]'), th = e.target.closest('[data-theme]');
+  if (th) { store.setTheme(th.dataset.theme); applyTheme(); renderMenu(); }
   if (s) { store.setBig(s.dataset.size === 'b'); applyBig(); renderMenu(); repaint(); }
   if (l && l.dataset.lang !== (isEn() ? 'en' : 'ar')) switchLang(l.dataset.lang);
   if (e.target.closest('[data-city]')) openMenu(false);

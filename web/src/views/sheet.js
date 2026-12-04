@@ -2,12 +2,13 @@
 import { ar, pad, esc } from '../util.js';
 import { tr, isEn } from '../i18n.js';
 import { isQ, srcLabel, ayahRef, actLabel, counted, phraseAt, timeBadge, readVerses, heldOnce, holdSeconds } from '../seeds.js';
-import { linkOf, waHref, storyCards, shareLink, greetFor, greetCard } from '../share.js';
+import { linkOf, waHref, tgHref, xHref, storyCards, shareLink, greetFor, greetCard } from '../share.js';
 import { hijriParts, reminderChoices, ctxAt } from '../time.js';
 import { prayerTimes, prayerSlot, PRAYER_NAMES } from '../prayer.js';
 import { SA_CITIES, cityLabel } from '../place.js';
 import { canPush, enablePush } from '../push.js';
 import { DAILY, dailyItems } from '../daily.js';
+import { qrSvg, printCard } from '../print.js';
 import { isIOS, installed } from '../install.js';
 import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
 import { canRecord, voiceHtml, wireVoice } from './voice.js';
@@ -122,6 +123,23 @@ function view(step) {
       <p>${isEn() ? `We'll remind you ${esc((choices[picked]?.label ?? '').toLowerCase())} with a notification; answer right from it: “Yes” or “Not yet”.` : `نذكّرك ${esc(choices[picked]?.label ?? '')} بإشعار، وتجاوب منه مباشرة: «نعم» أو «ليس بعد».`}</p></div>
       <p class="note">${tr('صار لك برعم في شجرتك، ويصير ورقة إذا أجبت «نعم».', 'A bud is now on your tree; it becomes a leaf when you answer “Yes”.')}</p>
       ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
+
+    case 'print': {
+      const url = printMine ? linkOf(cur, deps.store.code()) : linkOf(cur, '');
+      return head(tr('بطاقة للطباعة', 'Printable card')) + `<div class="body">
+      <h3 id="sheet-title">${tr('بطاقة تتعلق في المسجد أو المدرسة', 'A card for a mosque or school board')}</h3>
+      <div class="seg pseg" role="group"><button type="button" data-act="pmine" aria-pressed="${printMine}">${tr('برابطي', 'With my link')}</button><button type="button" data-act="pall" aria-pressed="${!printMine}">${tr('عامة', 'General')}</button></div>
+      <p class="tiny">${printMine ? tr('من يمسح الرمز ويعمل بها تطلع له ورقة في شجرتك.', 'Whoever scans it and acts on it grows a leaf on your tree.') : tr('بدون رابطك: للتوزيع العام، وما تنحسب في شجرتك.', 'Without your link: for general use, not counted in your tree.')}</p>
+      <div class="pcard" id="pcard" lang="ar" dir="rtl">
+        <b class="pc-t">${esc(s.arTitle ?? s.title)}</b>
+        ${s.pre ? `<p class="pc-pre">${esc(s.pre)}</p>` : ''}
+        <p class="pc-m ${s.text.length > 220 ? 'long' : ''}">${isQ(s) ? `﴿${esc(s.text)}﴾` : esc(s.text)}</p>
+        <p class="pc-s">${isQ(s) ? esc(ayahRef(s)) : esc(srcLabel(s))}</p>
+        <div class="pc-q"><span id="qr" class="qr"></span><span class="pc-l">${tr('امسح الرمز واعمل بها', 'امسح الرمز واعمل بها')}<br><small dir="ltr" id="purl">${esc(url.replace(/^https:\/\//, ''))}</small></span></div>
+        <span class="pc-f">🌱 سلسلة الأثر</span>
+      </div>
+      <div class="actions"><button type="button" class="btn" data-act="print-now">${tr('اطبعها أو احفظها PDF', 'Print or save as PDF')}</button></div></div>`;
+    }
 
     case 'daily': {
       const on = deps.store.daily(), able = canPush(deps.backend);
@@ -266,6 +284,10 @@ function show(step) {
   if (step === 'act' && readVerses(s).length) cleanup = wireVerses(sh, readVerses(s), deps.store, finish);
   else if (step === 'act' && heldOnce(s) && $('hold')) cleanup = wireHold($('hold'), holdSeconds(s), finish);
   else if (step === 'voice') cleanup = wireVoice(sh, s, sendVoice);
+  if (step === 'print') {
+    const mine = printMine, i = cur, fill = () => qrSvg(mine ? linkOf(i, deps.store.code()) : linkOf(i, '')).then(svg => { if ($('qr') && cur === i && printMine === mine) { $('qr').innerHTML = svg; $('purl').textContent = (mine ? linkOf(i, deps.store.code()) : linkOf(i, '')).replace(/^https:\/\//, ''); } });
+    if (mine && !deps.store.code() && deps.backend.enabled) withCode(fill); else fill();
+  }
 }
 
 /** Hand my recording to the phone's share sheet with the link; save it where that is refused. */
@@ -297,7 +319,7 @@ export function closeSheet() {
 
 // A deed is recorded a few seconds after «تم», so a mistaken tap can be undone; closing the
 // sheet or opening another step records it at once.
-let pending = null;
+let pending = null, printMine = true;
 function commit() {
   if (!pending) return;
   clearTimeout(pending.t); const i = pending.i; pending = null;
@@ -334,6 +356,8 @@ function onClick(e) {
       clearTimeout(pending.t); const back = pending.cnt; pending = null;
       cnt = Math.max(0, s.act.n > 1 ? Math.min(back, s.act.n - 1) : back); return show('act');
     }
+    case 'pmine': case 'pall': printMine = act === 'pmine'; return show('print');
+    case 'print-now': passed(cur); return printCard($('pcard'));
     case 'daily-save': {
       const slots = [...$('sheet').querySelectorAll('[data-slot]')].filter(x => x.checked).map(x => x.dataset.slot);
       b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
@@ -459,6 +483,12 @@ export function bindSheet(d, changed) {
     const b = e.target.closest('[data-send]'); if (!b) return;
     const i = Number(b.dataset.i);
     if (b.dataset.send === 'copy') { passed(i); return withCode(() => copyText(linkOf(i), b)); }
+    if (b.dataset.send === 'tg' || b.dataset.send === 'x') {
+      passed(i);
+      const open = () => { const url = (b.dataset.send === 'tg' ? tgHref : xHref)(deps.seeds[i], linkOf(i)), w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url; };
+      return deps.backend.enabled && !deps.store.code() ? withCode(open) : open();
+    }
+    if (b.dataset.send === 'print') return openSheet(i, 'print');
     openSheet(i, b.dataset.send === 'snap' || b.dataset.send === 'story' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
   });
 }

@@ -459,3 +459,51 @@ html[dir="rtl"] .undo { padding: 6px 14px 6px 6px; }
 .try-tap { margin: 6px auto 10px; width: 132px; height: 132px; }
 .try .lead { font-size: 1rem; line-height: 1.8; margin: 4px 0 10px; }
 html[lang="en"] .try .matn { text-align: center; }
+
+/* ---------- batch 3 ---------- */
+/* printable card (A6) */
+.pseg { align-self: center; }
+.pcard { width: min(100%, 340px); align-self: center; background: #fff; color: #17251E; border: 3px double #B08A32; border-radius: 6px; padding: 16px 16px 12px; display: grid; gap: 8px; text-align: center; box-shadow: var(--shadow); font-family: var(--font-text); }
+.pc-t { font-size: 1.3rem; }
+.pc-pre { margin: 0; font-size: .9rem; color: #4b5a51; font-family: var(--font-ui); }
+.pc-m { margin: 0; font-size: 1.2rem; line-height: 1.9; }
+.pc-m.long { font-size: 1rem; line-height: 1.75; }
+.pc-s { margin: 0; font-size: .82rem; color: #4b5a51; font-family: var(--font-ui); }
+.pc-q { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.pc-q .qr { width: 96px; height: 96px; flex: none; display: block; background: #f3f1ea; }
+.pc-q .qr svg { width: 100%; height: 100%; display: block; background: #fff; }
+.pc-l { font-family: var(--font-ui); font-size: .86rem; font-weight: 600; text-align: start; }
+.pc-l small { font-weight: 400; font-size: .7rem; color: #4b5a51; word-break: break-all; }
+.pc-f { font-family: var(--font-mark); font-size: 1rem; color: #1F6A45; }
+#print-area { display: none; }
+@media print {
+  @page { size: A6; margin: 6mm; }
+  body > *:not(#print-area) { display: none !important; }
+  body { background: #fff; padding: 0; }
+  #print-area { display: block; }
+  #print-area .pcard { width: 100%; box-shadow: none; border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+/* season a week ahead */
+.season-card { position: relative; overflow: hidden; border-radius: 18px; padding: 16px; background: linear-gradient(135deg, #123B2A, #1F6A45); color: #fff; }
+.season-card h2 { margin: 0; font-family: var(--font-text); font-size: 1.35rem; line-height: 1.3; position: relative; }
+.season-card p { margin: 4px 0 10px; font-size: .86rem; opacity: .9; position: relative; }
+.season-card .moon { position: absolute; inset-inline-end: -14px; top: -14px; width: 84px; height: 84px; border-radius: 50%; box-shadow: -14px 10px 0 0 #D9B35C; opacity: .85; }
+.season-seeds { display: flex; flex-wrap: wrap; gap: 6px; position: relative; }
+.season-seeds button { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; min-height: 40px; padding: 4px 14px; font-weight: 600; font-size: .86rem; }
+/* "how are you now?" */
+.feel { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.feel-l { width: 100%; font-size: .86rem; color: var(--muted); margin: 0; }
+.feel button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 40px; padding: 4px 14px; font-size: .9rem; }
+.feel button[aria-pressed="true"] { background: var(--leaf); color: var(--on-leaf); border-color: var(--leaf); }
+/* computer screens: the seed on one side, everything around it on the other */
+@media (min-width: 1000px) {
+  .col.home { max-width: none; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px 36px; align-items: start; }
+  .home > * { grid-column: 2; }
+  .home > div:first-child { grid-column: 1 / -1; }
+  .home > #today { grid-column: 1; grid-row: 2 / span 8; position: sticky; top: 76px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px 28px; }
+  .home > #season:empty, .home > #install:empty, .home > #wird:empty, .home > #review:empty { display: none; }
+  .home .nextp { max-width: 560px; }
+}
+.seg.pseg { display: inline-flex; width: auto; gap: 4px; padding: 4px; }
+.seg.pseg button { flex: none; padding: 0 18px; min-height: 40px; white-space: nowrap; }
+.season-card .moon { top: -18px; bottom: auto; }

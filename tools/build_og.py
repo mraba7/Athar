@@ -20,11 +20,11 @@ PAGE = f'''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <span style="font-family:'Aref Ruqaa';font-weight:700">ا</span><span style="font-family:'IBM Plex Sans Arabic';font-weight:600">ا</span>
 <script type="module">
 import {{ drawOg }} from '/src/draw/og.js';
-window.draw = async seed => {{
+window.draw = async (seed, en) => {{
   const sample = [seed.title, seed.pre, seed.text, 'سلسلة الأثر افتح البذرة ٠١٢٣٤٥٦٧٨٩ ﴿﴾'].join(' ');
   for (const f of ['64px Amiri', "64px 'Amiri Quran'", "700 38px 'Aref Ruqaa'", "600 30px 'IBM Plex Sans Arabic'", "26px 'IBM Plex Sans Arabic'"])
     await document.fonts.load(f, sample);
-  const c = document.createElement('canvas'), r = drawOg(c, seed);
+  const c = document.createElement('canvas'), r = drawOg(c, seed, en);
   return {{ whole: r.whole, data: c.toDataURL('image/jpeg', 0.86) }};
 }};
 window.ready = true;
@@ -38,6 +38,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 def main():
     seeds = json.load(open(os.path.join(WEB, 'data', 'seeds.json'), encoding='utf-8'))
+    en = json.load(open(os.path.join(WEB, 'data', 'seeds.en.json'), encoding='utf-8'))
+    os.makedirs(os.path.join(OUT, 'en'), exist_ok=True)
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=WEB))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{server.server_address[1]}'
@@ -56,9 +58,12 @@ def main():
                 f.write(base64.b64decode(r['data'].split(',', 1)[1]))
             if not r['whole']:
                 titles.append(f'{i + 1:02d}')
+            r = page.evaluate('([s, e]) => window.draw(s, e)', [seed, en[i]])
+            with open(os.path.join(OUT, 'en', f'{i + 1:02d}.jpg'), 'wb') as f:
+                f.write(base64.b64decode(r['data'].split(',', 1)[1]))
         b.close()
     server.shutdown()
-    print(f'{len(seeds)} images → web/og/ (title only, text too long: {", ".join(titles) or "none"})')
+    print(f'{len(seeds)} images → web/og/ and web/og/en/ (title only, text too long: {", ".join(titles) or "none"})')
 
 
 if __name__ == '__main__':

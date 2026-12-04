@@ -41,14 +41,19 @@ function textLayout(g, seed) {
   return fit.fits ? { lines: lay(fit.size), size: fit.size, leading } : null;
 }
 
-/** Draw the preview of `seed` on `canvas`. Returns { whole }: whether the full text is on it. */
-export function drawOg(canvas, seed) {
+/**
+ * Draw the preview of `seed` on `canvas`. Returns { whole }: whether the full text is on it.
+ * With `en` (the seed's English layer) the title, source and name are English; the text itself
+ * stays the Arabic original.
+ */
+export function drawOg(canvas, seed, en = null) {
   canvas.width = OG_W; canvas.height = OG_H;
   const g = canvas.getContext('2d');
   frame(g); g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
 
-  const top = seed.pre || seed.title;
-  g.font = `600 30px ${F_UI}`; g.fillStyle = GOLD; g.fillText(top, CX, 96, INNER);
+  const top = en ? (en.pre || en.title) : (seed.pre || seed.title);
+  g.save(); if (en) g.direction = 'ltr';
+  g.font = `600 30px ${F_UI}`; g.fillStyle = GOLD; g.fillText(top, CX, 96, INNER); g.restore();
 
   const L = textLayout(g, seed);
   if (L) {
@@ -57,8 +62,18 @@ export function drawOg(canvas, seed) {
     g.fillStyle = TEXT;
     for (const line of L.lines) { g.fillText(line.map(x => x.t).join(' '), CX, y); y += step; }
   } else {
-    g.font = `700 76px ${F_TEXT}`; g.fillStyle = TEXT; g.fillText(seed.title, CX, 300, INNER);
-    g.font = `34px ${F_UI}`; g.fillStyle = GOLD; g.fillText('افتح البذرة لتقرأها كاملة', CX, 390, INNER);
+    g.save(); if (en) g.direction = 'ltr';
+    g.font = `700 ${en ? 64 : 76}px ${F_TEXT}`; g.fillStyle = TEXT; g.fillText(en ? en.title : seed.title, CX, 300, INNER);
+    g.font = `34px ${F_UI}`; g.fillStyle = GOLD; g.fillText(en ? 'Open the seed to read it in full' : 'افتح البذرة لتقرأها كاملة', CX, 390, INNER);
+    g.restore();
+  }
+  if (en) {
+    // English: the name and mark on the left, the source on the right, read left to right.
+    g.direction = 'ltr'; g.font = `26px ${F_UI}`; g.fillStyle = GOLD; g.textAlign = 'right';
+    g.fillText(isQ(seed) ? `Quran, ${en.sura} ${seed.ref.slice(1)}` : en.srcShort, OG_W - PAD, 578, INNER / 2);
+    g.font = `700 36px ${F_TEXT}`; g.fillStyle = TEXT; g.textAlign = 'left';
+    mark(g, PAD, 545, 38); g.fillText('Athar Chain', PAD + 46, 580);
+    return { whole: Boolean(L) };
   }
 
   // Source on the right, the mark and name on the left (reading right to left).
