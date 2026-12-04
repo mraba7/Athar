@@ -13,7 +13,7 @@ const STAGES = ['bud', 'leaf', 'fruit'];          // server stage 0, 1, 2
 export function toPeople(rows, seedCount) {
   const index = new Map(), people = [];
   [...rows].sort((a, b) => a.ring - b.ring || a.id - b.id).forEach(r => {
-    if (r.seed < 1 || r.seed > seedCount) return;
+    if ((r.seed < 1 || r.seed > seedCount) && !(r.seed >= 901 && r.seed <= 904)) return;   // 901–904: the adhkar lists
     if (r.via != null && !index.has(r.via)) return;
     index.set(r.id, people.length);
     people.push({ key: r.id, name: r.name || '', city: r.city || '', via: r.via == null ? -1 : index.get(r.via), ring: r.ring, seed: r.seed - 1, stage: STAGES[r.stage] ?? 'bud' });
@@ -154,6 +154,11 @@ export function createBackend({ url, key, load, store, captcha = async () => '' 
     async setDaily(items, lang) {
       if (!enabled) return false;
       try { return (await call('set_daily', { p_items: items, p_lang: lang })) >= 0; } catch { return false; }
+    },
+    /** My adhkar reminders for the coming days: [{ at, slot }]; [] turns them off. */
+    async setAdhkar(items, lang) {
+      if (!enabled) return false;
+      try { return (await call('set_adhkar', { p_items: items, p_lang: lang })) >= 0; } catch { return false; }
     },
     /** My saved seeds (numbers from 1), kept with my account. */
     async setSaved(nums) {

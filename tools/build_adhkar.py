@@ -84,6 +84,13 @@ CATS = [('morning', 'أذكار الصباح', 'Morning adhkar', 'الصباح',
         ('evening', 'أذكار المساء', 'Evening adhkar', 'المساء', 'Evening'),
         ('sleep', 'أذكار النوم', 'Before sleep', 'النوم', 'Sleep'),
         ('prayer', 'الأذكار بعد الصلاة', 'After the prayer', 'بعد الصلاة', 'After prayer')]
+# The virtue shown once a list is done: words cut from the hadith, and which dhikr it is about.
+FADL = {
+  'morning': ('65905', 'وَكَانَتْ لَهُ حِرْزًا', 'حَتَّى يُمْسِيَ', 'في «لا إله إلا الله وحده لا شريك له…» مئة مرة', 'For “None has the right to be worshipped but Allah alone…” a hundred times'),
+  'evening': ('6093', 'لَمْ تُصِبْهُ', 'حَتَّى يُصْبِحَ', 'في «بسم الله الذي لا يضر مع اسمه شيء…» ثلاثًا', 'For “In the name of Allah, with whose name nothing can harm…” three times'),
+  'sleep': ('6274', 'مَنْ قَرَأَ', 'كَفَتَاهُ', 'في آخر آيتين من سورة البقرة', 'For the last two verses of Al-Baqarah'),
+  'prayer': ('10948', 'غُفِرَتْ خَطَايَاهُ', 'زَبَدِ الْبَحْرِ', 'في التسبيح والتحميد والتكبير، وتمام المئة', 'For the tasbih, tahmid and takbir, and the hundredth'),
+}
 GRADES = {'صحيح', 'حسن', 'صحيح لغيره', 'حسن لغيره', 'صحيح بشواهده', 'حسن بشواهده'}
 SURA = {2: ('البقرة', 'Al-Baqarah'), 112: ('الإخلاص', 'Al-Ikhlas'), 113: ('الفلق', 'Al-Falaq'), 114: ('الناس', 'An-Nas')}
 
@@ -199,7 +206,9 @@ def build():
                 it = {'t': 'q', 'verses': verses(keys), 'n': n, 'src': 'رواه البخاري', 'grade': 'صحيح', 'srcEn': 'Narrated by Al-Bukhari', 'gradeEn': 'Sahih', 'bukhari': no}
             if how: it['how'], it['howEn'] = how
             items.append(it)
-        cats.append({'k': key, 'title': title, 'titleEn': title_en, 'short': short, 'shortEn': short_en, 'items': items})
+        fk, fa, fb, about, about_en = FADL[key]
+        fadl = {'text': cut(enc[fk]['ar'], fa, fb), 'about': about, 'aboutEn': about_en, **from_enc(fk)}
+        cats.append({'k': key, 'fadl': fadl, 'title': title, 'titleEn': title_en, 'short': short, 'shortEn': short_en, 'items': items})
     out = os.path.join(ROOT, 'web', 'data', 'adhkar.json')
     json.dump(cats, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for c in cats:

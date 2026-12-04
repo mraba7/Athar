@@ -22,7 +22,7 @@ async function session(uid) {
 const ARGS = { my_code: [], my_tree: [], set_name: ['p_name'], open_seed: ['p_code', 'p_seed'], mark_seed: ['p_seed', 'p_stage'],
   set_place: ['p_cc', 'p_city'], log_act: ['p_seed', 'p_kind'], seed_reach: ['p_seed'], save_push: ['p_endpoint', 'p_p256dh', 'p_auth'],
   drop_push: [], remind: ['p_seed', 'p_at'], seen_leaves: ['p_n'], set_daily: ['p_items', 'p_lang'], set_lang: ['p_lang'],
-  set_saved: ['p_seeds'], my_saved: [] };
+  set_saved: ['p_seeds'], my_saved: [], set_adhkar: ['p_items', 'p_lang'], report: ['p_seed', 'p_body', 'p_lang'], delete_me: [] };
 const plain = v => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? Number(x) : x)));
 
 createServer(async (req, res) => {
