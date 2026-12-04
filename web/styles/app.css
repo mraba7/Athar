@@ -609,41 +609,59 @@ footer p { line-height: 1.7; }
 .adh-b:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 360px) { .adh-b { font-size: .82rem; } }
 
-.adh-page { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 28px; min-height: calc(100dvh - 160px); }
-.adh-top { display: flex; align-items: center; gap: 12px; }
-.adh-top h1 { margin: 0; font-family: var(--font-text); font-size: clamp(1.5rem, 5vw, 1.9rem); line-height: 1.2; }
-.adh-back { display: grid; place-items: center; padding: 0; width: 44px; height: 44px; font-size: 1.15rem; text-decoration: none; flex: none; }
-.adh-cats .chip { text-decoration: none; color: var(--ink); min-height: 38px; }
-.adh-cats .chip[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.adh-prog { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.adh-prog i { display: block; height: 100%; background: var(--leaf); transition: width .3s; }
-.adh-pn { margin: 0; display: flex; justify-content: space-between; gap: 10px; font-size: .84rem; color: var(--muted); }
-.adh-pn b { color: var(--gold-ink, var(--gold)); font-weight: 600; }
-.adh-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r, 18px); padding: 18px 16px; display: grid; gap: 10px; text-align: center; }
-.adh-how { margin: 0; font-size: .88rem; color: var(--muted); }
-.adh-t { font-size: clamp(1.35rem, 4.6vw, 1.65rem); text-wrap: balance; }
-.adh-q { font-size: clamp(1.3rem, 4.4vw, 1.6rem); text-wrap: pretty; }
-.adh-q .ay { color: var(--gold-ink, var(--gold)); font-size: .8em; }
-.adh-sura { display: block; font-family: var(--font-ui); font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.6; margin-top: 6px; }
-.adh-sura:first-child { margin-top: 0; }
-.adh-bsm { display: block; }
-.adh-src { font-size: .84rem; }
-.adh-src b { color: var(--leaf); font-weight: 600; }
-.adh-en summary { cursor: pointer; font-size: .88rem; color: var(--leaf); font-weight: 600; }
-.adh-page .tapper { margin-top: 6px; }
-.adh-page .tapper.one { background: conic-gradient(var(--leaf) calc(var(--p, 0) * 1%), var(--leaf-2) 0); }
-.adh-page .tapper.one b { color: var(--leaf); }
-.adh-done { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 30px 0; }
-.adh-done h2 { margin: 0; font-family: var(--font-text); font-size: 1.7rem; }
-.adh-done p { margin: 0; color: var(--muted); }
+/* «وضع التركيز»: the adhkar on a quiet full screen */
+body.fx-open { overflow: hidden; }
+#v-adhkar { padding: 0; }
+.fx { position: fixed; inset: 0; z-index: 60; background: var(--paper); display: flex; flex-direction: column; gap: 6px; padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+@media (min-width: 700px) { .fx { padding-inline: max(20px, calc(50vw - 300px)); } }
+.fx-ring { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); pointer-events: none; }
+.fx-ring rect { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray .35s ease; }
+.fx-ring .bg { stroke: var(--line); }
+.fx-ring .fg { stroke: var(--leaf); stroke-dasharray: 0 100; }
+.fx-segs { display: flex; gap: 4px; margin-top: 4px; }
+.fx-segs i { flex: 1; height: 4px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.fx-segs b { display: block; height: 100%; background: var(--leaf); transition: width .3s ease; }
+.fx-head { display: flex; align-items: center; gap: 12px; font-size: .88rem; color: var(--muted); margin-top: 6px; }
+.fx-head b { color: var(--ink); font-weight: 600; }
+.fx-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1rem; display: grid; place-items: center; }
+.fx-text { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; justify-content: safe center; gap: 12px; text-align: center; padding: 14px 2px; transition: transform .32s ease, opacity .32s ease;
+  -webkit-mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 22px), transparent); }
+.fx-text::-webkit-scrollbar { display: none; }
+.fx-text.in { transform: translateX(40px); opacity: 0; transition: none; }
+.fx-text.out { transform: translateX(-40px); opacity: 0; }
+[dir="ltr"] .fx-text.in { transform: translateX(-40px); }
+[dir="ltr"] .fx-text.out { transform: translateX(40px); }
+.fx-how { margin: 0; font-size: .88rem; color: var(--muted); }
+.fx-tx { margin: 0; font-family: var(--font-text); font-size: clamp(1.55rem, 6.2vw, 2rem); line-height: 2.1; text-wrap: balance; }
+.fx-tx.q { font-family: var(--font-quran); font-size: clamp(1.45rem, 5.8vw, 1.85rem); line-height: 2.5; }
+.fx-tx .w { transition: color .35s ease; }
+.fx-tx .w.on { color: var(--leaf); }
+.fx-tx .ay { color: var(--gold-ink, var(--gold)); font-size: .8em; }
+.fx-sura { display: block; font-family: var(--font-ui); font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.6; }
+.fx-bsm { display: block; }
+.fx-src { margin: 0; font-size: .84rem; color: var(--muted); }
+.fx-src b { color: var(--leaf); font-weight: 600; }
+.fx-text .tr { text-align: start; }
+.fx-count { border: 0; background: none; color: var(--ink); display: grid; justify-items: center; gap: 4px; padding: 6px 0 2px; min-height: 64px; }
+.fx-count b { font-family: var(--font-text); font-weight: 700; font-size: 3.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.fx-count b.pop { animation: fx-pop .18s ease; }
+@keyframes fx-pop { 50% { transform: scale(1.18); } }
+.fx-of { font-size: .86rem; color: var(--muted); }
+.fx-one { font-size: .95rem; font-weight: 600; color: var(--leaf); }
+.fx-dots { display: flex; gap: 8px; margin-top: 2px; }
+.fx-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); transition: background .25s, transform .25s; }
+.fx-dots i.on { background: var(--leaf); transform: scale(1.15); }
+.fx-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .76rem; color: var(--muted); }
+.fx-nav .linkish { min-height: 44px; text-decoration: none; font-size: .9rem; }
+.fx-nav .linkish[hidden] { display: inline-block; visibility: hidden; }
+.fx-flash { position: fixed; inset: 0; z-index: 61; pointer-events: none; opacity: 0; transition: opacity .45s ease; background: radial-gradient(circle at 50% 75%, color-mix(in srgb, var(--leaf) 24%, transparent), transparent 70%); }
+.fx-flash.on { opacity: 1; transition: none; }
+.fx-done { justify-content: center; align-items: center; text-align: center; gap: 12px; }
+.fx-done .fx-x { position: absolute; top: max(16px, env(safe-area-inset-top)); inset-inline-start: 20px; }
+.fx-done h1 { margin: 0; font-family: var(--font-text); font-size: 1.8rem; }
+.fx-done p { margin: 0; color: var(--muted); }
+.fx-others { justify-content: center; margin-top: 10px; }
+.fx-others .chip { text-decoration: none; color: var(--ink); min-height: 40px; }
 .adh-tick { width: 64px; height: 64px; border-radius: 50%; background: var(--leaf); color: var(--on-leaf); display: grid; place-items: center; font-size: 1.8rem; }
-.adh-tip { margin: -2px 0 0; text-align: center; font-size: .8rem; color: var(--muted); }
-/* the small counter that stays at the bottom while a long dhikr is read */
-.adh-dock { position: sticky; bottom: 78px; z-index: 5; display: flex; align-items: center; gap: 14px; margin-top: 4px; padding: 10px 14px; background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 10px 28px -14px rgba(0, 0, 0, .35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-@media (min-width: 960px) { .adh-dock { bottom: 16px; } }
-.adh-page .tapper.sm { width: 76px; height: 76px; padding: 6px; margin: 0; flex: none; align-self: center; }
-.tapper.sm b { font-size: 1.6rem; }
-.tapper.sm i { font-size: .7rem; }
-.adh-dock-t { display: grid; gap: 0; min-width: 0; }
-.adh-dock-t > b { font-size: .88rem; font-weight: 600; }
-.adh-dock .tap-row { justify-content: flex-start; gap: 16px; }
+.adh-en summary { cursor: pointer; font-size: .88rem; color: var(--leaf); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .fx-text, .fx-text.in, .fx-text.out { transform: none !important; transition: opacity .2s; } .fx-count b.pop { animation: none; } }

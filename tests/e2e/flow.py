@@ -70,7 +70,7 @@ with sync_playwright() as p:
     a.goto(B + '/#adhkar/prayer'); a.wait_for_selector('#adh-tap')
     for _ in range(3): a.click('#adh-tap'); a.wait_for_timeout(80)
     a.wait_for_timeout(600)
-    print('13 adhkar after 3 taps:', a.inner_text('.adh-pn').replace('\n', ' '))
+    print('13 adhkar after 3 taps:', a.inner_text('.fx-head').replace('\n', ' '))
     a.goto(B + '/'); a.wait_for_selector('.adh-b')
     print('14 home adhkar buttons:', ' | '.join(x.inner_text().replace('\n', ' ') for x in a.query_selector_all('.adh-b')))
     print('errors:', errors)

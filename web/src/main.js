@@ -5,7 +5,7 @@ import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
 import { openSheet, bindSheet, setSender, refreshLinks, openReview } from './views/sheet.js';
 import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
-import { renderAdhkar, renderAdhkarStrip, bindAdhkar, setAdhkar } from './views/adhkar.js';
+import { renderAdhkar, renderAdhkarStrip, bindAdhkar, setAdhkar, closeAdhkar } from './views/adhkar.js';
 import { ADHKAR_KEYS } from './adhkar.js';
 import { setMeanings, meaningOf, gHintDone, setExplain } from './views/parts.js';
 import { canRecord } from './views/voice.js';
@@ -83,7 +83,7 @@ const mini = () => drawMini($('mini'), deps.store);
 const renderAll = () => { renderHome(document, deps); renderAdhkarStrip(document, deps); renderLibrary(document, deps); mini(); };
 // #adhkar/morning … → that list's page.
 const adhkarOf = () => { const m = /^#adhkar\/(\w+)$/.exec(location.hash); return m && ADHKAR_KEYS.includes(m[1]) ? m[1] : null; };
-const paintAdhkar = () => { const k = adhkarOf(); if (k) renderAdhkar($('v-adhkar'), deps, k); };
+const paintAdhkar = (enter = false) => { const k = adhkarOf(); if (k) renderAdhkar($('v-adhkar'), deps, k, enter === true); };
 
 function route() {
   const page = location.hash === '#my-tree' ? 'my-tree' : location.hash === '#library' ? 'library' : adhkarOf() ? 'adhkar' : 'seeds';
@@ -93,8 +93,9 @@ function route() {
   });
   window.scrollTo(0, 0);
   if (page === 'my-tree') { renderTree(); growNew(); refreshTree(); }
-  else if (page === 'adhkar') paintAdhkar();
-  else { renderAdhkarStrip(document, deps); requestAnimationFrame(mini); }
+  else if (page === 'adhkar') paintAdhkar(true);
+  if (page !== 'adhkar') closeAdhkar();
+  if (page === 'seeds') { renderAdhkarStrip(document, deps); requestAnimationFrame(mini); }
 }
 
 /** My share code is known (or just arrived): use it in every link from now on. */
