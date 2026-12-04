@@ -79,15 +79,16 @@
         <div id="times"></div>
         <p class="done-line" id="done-line" hidden></p>
       </div>
-      <div id="adhkar"></div>
       <div id="season"></div>
       <div id="install"></div>
       <div id="wird"></div>
       <article class="today" id="today" aria-label="بذرة هذا الوقت" data-en-aria="The seed for this moment"></article>
+      <div id="adhkar"></div>
       <div id="review"></div>
       <div id="next"></div>
       <button type="button" class="strip" data-go="my-tree">
         <canvas id="mini" aria-hidden="true"></canvas>
+        <svg class="sprout" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V15" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M16 17C7 17 4 11 4 5c8 0 12 4 12 12z" fill="var(--leaf)"/><path d="M16 21c7 0 11-4 11-10-7 0-11 4-11 10z" fill="var(--leaf-2)"/></svg>
         <span class="t"><b id="mini-count"></b><span data-en="Each leaf is a person who acted because of you">كل ورقة شخص عمل بسببك</span></span>
         <span class="go" data-en="See it">شاهدها</span>
       </button>
@@ -112,6 +113,10 @@
         <input id="q" type="search" placeholder="ابحث: الكرب، النوم، الجمعة…" data-en-ph="Search: distress, sleep, Friday…" autocomplete="off">
       </label>
     </div>
+    <a class="adh-door" id="adh-door" href="#adhkar/morning" hidden>
+      <span class="ad-i" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true" fill="var(--leaf)"><circle cx="16.0" cy="5.0" r="2.3"/><circle cx="21.3" cy="6.7" r="2.3"/><circle cx="24.6" cy="11.2" r="2.3"/><circle cx="24.6" cy="16.8" r="2.3"/><circle cx="21.3" cy="21.3" r="2.3"/><circle cx="16.0" cy="23.0" r="2.3"/><circle cx="10.7" cy="21.3" r="2.3"/><circle cx="7.4" cy="16.8" r="2.3"/><circle cx="7.4" cy="11.2" r="2.3"/><circle cx="10.7" cy="6.7" r="2.3"/><path d="M16 23v5" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="29" r="1.6" fill="var(--gold)"/></svg></span>
+      <span class="ad-t"><b data-en="Adhkar with a counter">الأذكار مع العدّاد</b><span data-en="Morning, evening, sleep and after prayer: each one counts as a deed">الصباح والمساء والنوم وبعد الصلاة، وكل ذكر منها يُحسب لك عملًا</span></span>
+      <span class="ad-go" aria-hidden="true" data-en="›">‹</span></a>
     <div class="feel" id="feel" role="group" aria-label="حسب حالك" data-en-aria="By how you feel"></div>
     <div class="chips" id="chips" role="group" aria-label="تصنيف البذور" data-en-aria="Seed categories"></div>
     <div class="grid" id="grid"></div>

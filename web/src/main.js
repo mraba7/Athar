@@ -153,7 +153,7 @@ bindLibrary(document, () => renderLibrary(document, deps));
 bindSheet(deps, () => { renderAll(); if (adhkarOf()) paintAdhkar(); });
 bindTree($('v-tree'), deps);
 bindAdhkar($('v-adhkar'), deps, adhkarOf, paintAdhkar, () => openSheet(null, 'adhkar-rem'));
-adhkarP.then(() => { renderAdhkarStrip(document, deps); paintAdhkar(); });
+adhkarP.then(() => { renderAll(); paintAdhkar(); });
 // Theme changes repaint the canvases, which read their colours from CSS.
 const repaint = () => { mini(); if (!$('v-tree').hidden) renderTree(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);

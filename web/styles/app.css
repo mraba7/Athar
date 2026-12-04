@@ -719,3 +719,39 @@ body.fx-open { overflow: hidden; }
 .rem-opt i { font-style: normal; color: var(--muted); font-size: .85rem; }
 .rem-at { margin-inline-start: auto; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-height: 40px; padding: 0 10px; }
 .rem-note { margin: -6px 0 12px; }
+/* the adhkar sit under the seed of the moment, one compact row */
+.adh-strip { margin-top: 4px; gap: 6px; }
+.adh-b { min-height: 50px; padding: 6px 4px; font-size: .86rem; }
+.adh-b i { font-size: .7rem; }
+.dn-share .send { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* home: the seed and its sending first; its reach a line under the buttons */
+.reach-line { margin: 2px 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; font-size: .9rem; color: var(--muted); }
+.reach-line b { font-family: var(--font-text); font-size: 1.25rem; color: var(--leaf); font-variant-numeric: tabular-nums; }
+.reach-line .rl-h { flex-basis: 100%; font-size: .76rem; font-weight: 600; color: var(--gold-ink, var(--gold)); }
+.reach-line .flags { font-style: normal; letter-spacing: 1px; }
+.reach-line.quiet { font-size: .84rem; max-width: 34ch; margin-inline: auto; text-wrap: balance; }
+.reach-last { margin: 0; font-size: .82rem; color: var(--muted); }
+.reach-last b { color: var(--ink); }
+.next .kind { flex: none; font-size: .74rem; font-weight: 600; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 999px; padding: 1px 9px; }
+.adh-strip .next-h { margin: 0 2px; }
+.adh-b.now i { font-weight: 600; }
+.strip .sprout { display: none; width: 46px; height: 46px; margin: 12px 20px; flex: none; }
+.strip.bare canvas { display: none; }
+.strip.bare .sprout { display: block; animation: sway 4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes sway { 50% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .strip.bare .sprout { animation: none; } }
+#v-now .col.home > * + * { margin-top: 6px; }
+/* a dhikr that is also a library seed */
+.fx-seed { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--leaf) 40%, var(--line)); background: color-mix(in srgb, var(--leaf) 7%, var(--surface)); color: var(--ink); text-decoration: none; font-size: .86rem; }
+.fx-seed svg { width: 18px; height: 18px; color: var(--leaf); flex: none; }
+.fx-seed b { color: var(--leaf); }
+/* the door to the adhkar in the library */
+.adh-door { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r, 18px); background: var(--surface); color: var(--ink); text-decoration: none; }
+.adh-door[hidden] { display: none; }
+.adh-door .ad-i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--leaf) 12%, var(--surface)); font-size: 1.3rem; flex: none; }
+.adh-door .ad-t { flex: 1; display: grid; line-height: 1.45; min-width: 0; }
+.adh-door .ad-t span { font-size: .84rem; color: var(--muted); }
+.adh-door .ad-go { color: var(--leaf); font-size: 1.4rem; font-weight: 600; }
+.fx-head .fx-seed { margin-inline-start: auto; align-self: center; min-height: 36px; padding: 4px 12px; font-size: .8rem; }
+.adh-door .ad-i svg { width: 28px; height: 28px; }

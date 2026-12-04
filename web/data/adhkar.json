@@ -56,7 +56,8 @@
     "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
     "gradeEn": "Authentic",
     "enc": 6082,
-    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\"",
+    "seed": 15
    },
    {
     "t": "q",
@@ -169,7 +170,8 @@
     "enc": 5503,
     "en": "Shaddād ibn Aws (may Allah be pleased with him) reported from the Prophet (may Allah's peace and blessings be upon him): \"The best way of seeking Allah's forgiveness is to say: 'Allāhumma anta rabbi la ilāha illa ant khalaqtani wa ana ‘abduk wa ana ‘ala ‘ahdika wa wa‘dika mastata‘t a‘ūdhu bika min sharri ma sana‘t abū’u laka bini‘matika ‘alayya wa abū’u bidhanbi faghfir li fa innahu la yaghfiru adh-dhunūba illa ant (O Allah, You are my Lord. You created me, and I am Your slave. I will remain faithful to Your covenant and promise as much as possible. I seek refuge with You from the evil of what I have done. I acknowledge Your favor upon me, and I admit my sin. So, forgive me. Indeed, none can forgive sins but You).'\" He (may Allah's peace and blessings be upon him) added: \"And whoever says this during the day while being certain of its meaning, then he dies before the evening, he will be from the people of Paradise, and whoever says it at night while being certain of its meaning then he dies before the morning, he will be from the people of Paradise.\"",
     "how": "سيد الاستغفار.",
-    "howEn": "The best way of asking forgiveness."
+    "howEn": "The best way of asking forgiveness.",
+    "seed": 3
    },
    {
     "t": "h",
@@ -213,7 +215,8 @@
     "srcEn": "Narrated by Muslim",
     "gradeEn": "Authentic",
     "enc": 5508,
-    "en": "Juwayriyah, Mother of the Believers, (may Allah be pleased with her) reported: The Prophet (may Allah's peace and blessings be upon him) went out from her house in the early morning when he prayed the Morning prayer, while she was in her prayer place. Then he returned after offering the Forenoon prayer while she was still sitting. He said: \"Are you still in the state I left you in?\" She said: Yes. The Prophet (may Allah's peace and blessings be upon him) said: \"I said four words three times after I had left you; if they were to be weighed against what you have been saying since morning, they would outweigh them: Subhānallāh wa bihamdih, ‘adada khalqih, wa rida nafsih, a zinata ‘arshih, wa midāda kalimātih (Glory be to Allah and all praise is due to Him by the number of His creation, by His own pleasure, by the weight of His Throne, and by the ink of His words.).\""
+    "en": "Juwayriyah, Mother of the Believers, (may Allah be pleased with her) reported: The Prophet (may Allah's peace and blessings be upon him) went out from her house in the early morning when he prayed the Morning prayer, while she was in her prayer place. Then he returned after offering the Forenoon prayer while she was still sitting. He said: \"Are you still in the state I left you in?\" She said: Yes. The Prophet (may Allah's peace and blessings be upon him) said: \"I said four words three times after I had left you; if they were to be weighed against what you have been saying since morning, they would outweigh them: Subhānallāh wa bihamdih, ‘adada khalqih, wa rida nafsih, a zinata ‘arshih, wa midāda kalimātih (Glory be to Allah and all praise is due to Him by the number of His creation, by His own pleasure, by the weight of His Throne, and by the ink of His words.).\"",
+    "seed": 12
    },
    {
     "t": "h",
@@ -226,7 +229,8 @@
     "enc": 65905,
     "en": "Abu Hurayrah (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever says a hundred times in a day: \"La ilāha illallāhu wahdahu la sharīka lah, lahu al-mulku wa lahu al-hamdu wa huwa ‘ala kulli shay’in qadīr\" (There is no god but Allah. He is One, and He has no partner with Him; to Him belong the sovereignty and praise, and He is competent over all things); he will have a reward equivalent to that of emancipating ten slaves; a hundred good deeds will be added to his record; a hundred of his sins will be erased; and he will be shielded against the devil on that day till the evening; and no one will exceed him in doing good deeds except someone who says more than that.\"",
     "how": "مئة مرة في اليوم.",
-    "howEn": "A hundred times in the day."
+    "howEn": "A hundred times in the day.",
+    "seed": 60
    },
    {
     "t": "h",
@@ -239,7 +243,8 @@
     "enc": 5516,
     "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah’s peace and blessings be upon him) said: \"Whoever says ‘subhān Allah wa bihamdih (glory be to Allah, and praise be to Him)’ one hundred times a day, his sins will be erased, even if they were as much as the foam of the sea.\"",
     "how": "مئة مرة في اليوم.",
-    "howEn": "A hundred times in the day."
+    "howEn": "A hundred times in the day.",
+    "seed": 34
    }
   ]
  },
@@ -300,7 +305,8 @@
     "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
     "gradeEn": "Authentic",
     "enc": 6082,
-    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\"",
+    "seed": 15
    },
    {
     "t": "q",
@@ -424,7 +430,8 @@
     "enc": 5503,
     "en": "Shaddād ibn Aws (may Allah be pleased with him) reported from the Prophet (may Allah's peace and blessings be upon him): \"The best way of seeking Allah's forgiveness is to say: 'Allāhumma anta rabbi la ilāha illa ant khalaqtani wa ana ‘abduk wa ana ‘ala ‘ahdika wa wa‘dika mastata‘t a‘ūdhu bika min sharri ma sana‘t abū’u laka bini‘matika ‘alayya wa abū’u bidhanbi faghfir li fa innahu la yaghfiru adh-dhunūba illa ant (O Allah, You are my Lord. You created me, and I am Your slave. I will remain faithful to Your covenant and promise as much as possible. I seek refuge with You from the evil of what I have done. I acknowledge Your favor upon me, and I admit my sin. So, forgive me. Indeed, none can forgive sins but You).'\" He (may Allah's peace and blessings be upon him) added: \"And whoever says this during the day while being certain of its meaning, then he dies before the evening, he will be from the people of Paradise, and whoever says it at night while being certain of its meaning then he dies before the morning, he will be from the people of Paradise.\"",
     "how": "سيد الاستغفار.",
-    "howEn": "The best way of asking forgiveness."
+    "howEn": "The best way of asking forgiveness.",
+    "seed": 3
    },
    {
     "t": "h",
@@ -626,7 +633,8 @@
     "gradeEn": "Sahih",
     "bukhari": 3140,
     "how": "إذا أويت إلى فراشك.",
-    "howEn": "When you go to bed."
+    "howEn": "When you go to bed.",
+    "seed": 78
    },
    {
     "t": "q",
@@ -652,7 +660,8 @@
     "enc": 6274,
     "en": "Abu Mas‘ūd (may Allah be pleased with him) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"Whoever recites the last two verses of Sūrat al-Baqarah at a night, they will suffice him.\"",
     "how": "الآيتان من آخر سورة البقرة.",
-    "howEn": "The last two verses of Al-Baqarah."
+    "howEn": "The last two verses of Al-Baqarah.",
+    "seed": 14
    },
    {
     "t": "t",
@@ -734,7 +743,8 @@
     "srcEn": "",
     "gradeEn": "",
     "enc": 65913,
-    "en": ""
+    "en": "",
+    "seed": 9
    },
    {
     "t": "h",
@@ -747,7 +757,8 @@
     "enc": 65911,
     "en": "",
     "how": "على وضوء، مضطجعًا على شقك الأيمن، واجعلها آخر ما تقول.",
-    "howEn": "After wudu, lying on your right side; let it be the last thing you say."
+    "howEn": "After wudu, lying on your right side; let it be the last thing you say.",
+    "seed": 44
    }
   ]
  },
@@ -789,7 +800,8 @@
     "srcEn": "Narrated by Muslim",
     "gradeEn": "Authentic",
     "enc": 10947,
-    "en": "Thawbān (may Allah be pleased with him) reported: When the Messenger of Allah (may Allah's peace and blessings be upon him) finished his prayer, he would seek Allah’s forgiveness three times and say: \"Allahumma anta as-salām wa minka as-salām, tabārakta yadha al-jalāl wa al-ikrām (O Allah, You are As-Salām (peace, perfection), and as-salām comes from You. Blessed are You, O Possessor of Glory and Honor)\". Al-Walīd said: I said to Al-Awzā‘i: \"How is the seeking of forgiveness?\" He said: \"You say: Astaghfirullāh, astaghfirullāh (I seek forgiveness from Allah, I seek forgiveness from Allah).\""
+    "en": "Thawbān (may Allah be pleased with him) reported: When the Messenger of Allah (may Allah's peace and blessings be upon him) finished his prayer, he would seek Allah’s forgiveness three times and say: \"Allahumma anta as-salām wa minka as-salām, tabārakta yadha al-jalāl wa al-ikrām (O Allah, You are As-Salām (peace, perfection), and as-salām comes from You. Blessed are You, O Possessor of Glory and Honor)\". Al-Walīd said: I said to Al-Awzā‘i: \"How is the seeking of forgiveness?\" He said: \"You say: Astaghfirullāh, astaghfirullāh (I seek forgiveness from Allah, I seek forgiveness from Allah).\"",
+    "seed": 32
    },
    {
     "t": "h",
@@ -863,7 +875,8 @@
     "enc": 10948,
     "en": "Abu Hurayrah (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever glorifies Allah directly after each prayer thirty-three times, praises Allah thirty-three times, and proclaims the greatness of Allah thirty-three times, these are ninety-nine, and completes one hundred by saying: La ilāha illallāh wahdahu la sharīka lah, lahu al-mulku wa lahu al-hamdu wa huwa ‘ala kulli shay’in qadīr (There is no god except Allah. He is One and has no partner with Him. To Him belongs sovereignty and to Him belongs praise, and He is Omnipotent over everything), his sins will be forgiven even if they are like the sea foam.\"",
     "how": "تمام المئة.",
-    "howEn": "To complete the hundred."
+    "howEn": "To complete the hundred.",
+    "seed": 31
    },
    {
     "t": "q",
@@ -883,7 +896,8 @@
     "enc": 10950,
     "en": "Abu ’Umāmah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever recites the Verse of the Kursi right after each obligatory prayer will have nothing preventing him from entering Paradise except that he dies.\"",
     "how": "آية الكرسي.",
-    "howEn": "Ayat al-Kursi."
+    "howEn": "Ayat al-Kursi.",
+    "seed": 78
    },
    {
     "t": "q",
@@ -924,7 +938,8 @@
     "srcEn": "",
     "gradeEn": "",
     "enc": 65103,
-    "en": ""
+    "en": "",
+    "seed": 15
    },
    {
     "t": "q",
