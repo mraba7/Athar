@@ -496,7 +496,7 @@ html[lang="en"] .try .matn { text-align: center; }
 .feel button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 40px; padding: 4px 14px; font-size: .9rem; }
 .feel button[aria-pressed="true"] { background: var(--leaf); color: var(--on-leaf); border-color: var(--leaf); }
 /* computer screens: the seed on one side, everything around it on the other */
-@media (min-width: 1000px) {
+@media (min-width: 960px) {
   .col.home { max-width: none; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px 36px; align-items: start; }
   .home > * { grid-column: 2; }
   .home > div:first-child { grid-column: 1 / -1; }
@@ -546,3 +546,29 @@ html[dir="ltr"] .nextp .np-all::after { content: "›"; }
 .packet { padding: var(--s4); gap: var(--s2); }
 .grid { gap: var(--s3); }
 .sheet { border-radius: 22px 22px 0 0; }
+.sheet:focus { outline: none; }
+@media (min-width: 700px) { .sheet { border-radius: 22px; } }
+
+/* ---------- every screen size (design review, Dec 2026) ----------
+   phone < 700 · tablet 700–959 (one column, wider) · computer ≥ 960 (top tabs, two columns). */
+/* tablet: header, page and footer share one width, so nothing hangs out at the edges */
+@media (min-width: 700px) and (max-width: 959px) {
+  .wrap { max-width: 760px; }
+  .col { max-width: none; }
+  .today { padding-inline: var(--s5); }
+  .today .actions, .today .send { max-width: 520px; margin-inline: auto; width: 100%; }
+}
+/* small phones: the prayer line on one row */
+@media (max-width: 389px) { .nextp .np-l { display: none; } .nextp { padding-inline: var(--s3); } }
+/* computer: the next-prayer box as wide as its row, the seed card's buttons not stretched */
+@media (min-width: 960px) {
+  .home .nextp { max-width: none; }
+  .home > #today .actions, .home > #today .send { max-width: 460px; margin-inline: auto; width: 100%; }
+  .home > .strip { border: 1px solid var(--line); border-radius: var(--r); padding: var(--s3) var(--s4); background: var(--surface); }
+}
+/* library cards: never narrower than a readable card, at most four in a row */
+.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); }
+@media (min-width: 960px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* footer: same side margin, less empty space under it */
+footer { margin-top: var(--s6); padding-block: var(--s4) var(--s5); }
+footer p { line-height: 1.7; }
