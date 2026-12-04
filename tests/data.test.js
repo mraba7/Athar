@@ -4,13 +4,15 @@ import { readFileSync } from 'node:fs';
 const seeds = JSON.parse(readFileSync(new URL('../web/data/seeds.json', import.meta.url)));
 const SLOTS = ['lastnight','fajr','morning','duha','day','evening','night','sleep'];
 
-test('59 seeds, first is the founding hadith; the first 42 keep their numbers (shared links)', () => {
-  assert.equal(seeds.length, 59);
+test('82 seeds, first is the founding hadith; earlier seeds keep their numbers (shared links)', () => {
+  assert.equal(seeds.length, 82);
   assert.equal(seeds[0].title, 'الدلالة على الخير');
   assert.equal(seeds[38].title, 'قريبٌ يجيب الدعاء');
   assert.equal(seeds[41].title, 'لا تقنطوا من رحمة الله');
-  assert.equal(seeds.filter(s => s.rare).length, 17);
-  assert.ok(seeds.slice(42).every(s => s.rare), 'the forgotten sunnahs come after the first 42');
+  assert.equal(seeds.filter(s => s.rare).length, 20);
+  assert.ok(seeds.slice(42, 59).every(s => s.rare), 'the forgotten sunnahs come after the first 42');
+  assert.equal(seeds[58].title, 'ذكر الله عند دخول البيت');
+  assert.equal(seeds[81].title, 'مع العسر يسراً');
 });
 test('only the four allowed source labels', () => {
   const ok = new Set(['متفق عليه', 'رواه البخاري', 'رواه مسلم', 'القرآن الكريم']);

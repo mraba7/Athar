@@ -34,5 +34,5 @@ test('tasbih phases', () => {
 test('search by word without tashkeel, and by time badge', () => {
   assert.ok(searchSeeds(seeds, 'الكرب', 'all').includes(seeds.indexOf(by('دعاء الكرب'))));
   assert.ok(searchSeeds(seeds, 'الجمعة', 'all').length >= 3);
-  assert.deepEqual(searchSeeds(seeds, '', 'آية').length, 4);
+  assert.deepEqual(searchSeeds(seeds, '', 'آية').length, 9);
 });
