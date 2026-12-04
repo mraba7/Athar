@@ -1,4 +1,6 @@
 // "شجرتي": the people my seeds reached, drawn as a tree, wheat ears, a palm, or a chain.
+import { tr, isEn, plural } from '../i18n.js';
+import { cityLabel } from '../place.js';
 import { ar, esc } from '../util.js';
 import { isQ } from '../seeds.js';
 import { groups } from '../draw/common.js';
@@ -8,24 +10,25 @@ import { drawWheat } from '../draw/wheat.js';
 import { drawPalm } from '../draw/palm.js';
 
 // Arabic number agreement: [one, two, 3–10, 11+].
-const count = (n, [one, two, few, many]) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${ar(n)} ${few}` : `${ar(n)} ${many}`;
+const count = (n, w) => isEn() ? plural(n, w[4], w[5]) : n === 1 ? w[0] : n === 2 ? w[1] : n <= 10 ? `${ar(n)} ${w[2]}` : `${ar(n)} ${w[3]}`;
 
 const VIZ = {
-  tree: { label: 'شجرة', draw: drawTree, words: ['ورقة واحدة', 'ورقتان', 'أوراق', 'ورقة'], hint: 'اضغط أي ورقة لتعرف كيف وصلها الخير.',
-    cap: 'كل شخص ورقة تكبر مع عمله. من مثل الشجرة الطيبة في سورة إبراهيم، آية ٢٤.',
-    legend: [['--bark', 'الجذور: أعمالك أنت'], ['--leaf', 'ورقة: عمل بها'], ['--flower', 'ثمرة: علّمها لغيره']] },
-  wheat: { label: 'سنبلة', draw: drawWheat, words: ['حبة واحدة', 'حبتان', 'حبات', 'حبة'], hint: 'اضغط أي حبة لتعرف كيف وصلها الخير.',
-    cap: 'كل بذرة أرسلتها سنبلة، وكل شخص حبة فيها. من مثل الحبة والسنابل في سورة البقرة، آية ٢٦١.',
-    legend: [['--grain', 'ذهبية: عمل بها'], ['--date-2', 'ناضجة: علّمها لغيره']] },
-  palm: { label: 'نخلة', draw: drawPalm, words: ['تمرة واحدة', 'تمرتان', 'تمرات', 'تمرة'], hint: 'اضغط أي تمرة لتعرف كيف وصلها الخير.',
-    cap: 'كل بذرة أرسلتها عذق، وكل شخص تمرة فيه. شبّه النبي ﷺ المسلم بالنخلة (متفق عليه).',
-    legend: [['--gold', 'رطب: عمل بها'], ['--date', 'تمر: علّمها لغيره']] },
-  chain: { label: 'السلسلة', draw: null, words: ['شخص واحد', 'شخصان', 'أشخاص', 'شخصاً'], hint: '',
-    cap: 'من علّم من: طريق البذرة منك إلى آخر من وصلته.', legend: [] },
+  tree: { label: tr('شجرة', 'Tree'), draw: drawTree, words: ['ورقة واحدة', 'ورقتان', 'أوراق', 'ورقة', 'leaf', 'leaves'], hint: tr('اضغط أي ورقة لتعرف كيف وصلها الخير.', 'Tap any leaf to see how the good reached them.'),
+    cap: tr('كل شخص ورقة تكبر مع عمله. من مثل الشجرة الطيبة في سورة إبراهيم، آية ٢٤.', 'Each person is a leaf that grows with their deeds, after the parable of the good tree (Surah Ibrahim, 14:24).'),
+    legend: [['--bark', tr('الجذور: أعمالك أنت', 'Roots: your own deeds')], ['--leaf', tr('ورقة: عمل بها', 'Leaf: acted on it')], ['--flower', tr('ثمرة: علّمها لغيره', 'Fruit: passed it on')]] },
+  wheat: { label: tr('سنبلة', 'Wheat'), draw: drawWheat, words: ['حبة واحدة', 'حبتان', 'حبات', 'حبة', 'grain', 'grains'], hint: tr('اضغط أي حبة لتعرف كيف وصلها الخير.', 'Tap any grain to see how the good reached them.'),
+    cap: tr('كل بذرة أرسلتها سنبلة، وكل شخص حبة فيها. من مثل الحبة والسنابل في سورة البقرة، آية ٢٦١.', 'Each seed you sent is an ear, each person a grain in it, after the parable of the grain and its ears (Surah al-Baqarah, 2:261).'),
+    legend: [['--grain', tr('ذهبية: عمل بها', 'Golden: acted on it')], ['--date-2', tr('ناضجة: علّمها لغيره', 'Ripe: passed it on')]] },
+  palm: { label: tr('نخلة', 'Palm'), draw: drawPalm, words: ['تمرة واحدة', 'تمرتان', 'تمرات', 'تمرة', 'date', 'dates'], hint: tr('اضغط أي تمرة لتعرف كيف وصلها الخير.', 'Tap any date to see how the good reached them.'),
+    cap: tr('كل بذرة أرسلتها عذق، وكل شخص تمرة فيه. شبّه النبي ﷺ المسلم بالنخلة (متفق عليه).', 'Each seed you sent is a bunch, each person a date in it. The Prophet ﷺ likened the Muslim to the palm tree (agreed upon).'),
+    legend: [['--gold', tr('رطب: عمل بها', 'Fresh: acted on it')], ['--date', tr('تمر: علّمها لغيره', 'Dried: passed it on')]] },
+  chain: { label: tr('السلسلة', 'Chain'), draw: null, words: ['شخص واحد', 'شخصان', 'أشخاص', 'شخصاً', 'person', 'people'], hint: '',
+    cap: tr('من علّم من: طريق البذرة منك إلى آخر من وصلته.', 'Who passed it to whom: the path of the seed from you to the last person it reached.'), legend: [] },
 };
-const STAGE_TXT = { bud: 'وصلته، ثم انتقلت منه إلى غيره', leaf: 'عمل بها', fruit: 'انتقلت منه إلى غيره' };
+const STAGE_TXT = isEn() ? { bud: 'reached them, then went on to others', leaf: 'acted on it', fruit: 'passed it on to others' }
+  : { bud: 'وصلته، ثم انتقلت منه إلى غيره', leaf: 'عمل بها', fruit: 'انتقلت منه إلى غيره' };
 // A name only when its owner chose one; otherwise the city their phone's time zone names.
-const nm = p => p.name || (p.city ? `شخص من ${p.city}` : 'شخص');
+const nm = p => p.name || (p.city ? tr(`شخص من ${p.city}`, `Someone in ${cityLabel(p.city)}`) : tr('شخص', 'Someone'));
 const GROW_MS = 700, FRAME_MS = 33;
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,56 +72,57 @@ function loop(now) {
 
 function info() {
   const el = root.querySelector('#leaf-info'), P = people(), p = P[sel];
-  if (!p) { el.innerHTML = `<span class="muted">${P.length ? VIZ[deps.store.viz()].hint : deps.store.deeds() ? 'الجذور أعمالك أنت. وكل من يعمل ببذرة أرسلتها تنبت له ورقة.' : ''}</span>`; return; }
-  const via = p.via < 0 ? 'منك مباشرة' : 'عن طريق ' + esc(nm(P[p.via]));
-  el.innerHTML = `<b>${esc(nm(p))}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(deps.seeds[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
+  if (!p) { el.innerHTML = `<span class="muted">${P.length ? VIZ[deps.store.viz()].hint : deps.store.deeds() ? tr('الجذور أعمالك أنت. وكل من يعمل ببذرة أرسلتها تنبت له ورقة.', 'The roots are your own deeds. Everyone who acts on a seed you sent grows a leaf.') : ''}</span>`; return; }
+  const via = p.via < 0 ? tr('منك مباشرة', 'directly from you') : tr('عن طريق ', 'through ') + esc(nm(P[p.via]));
+  el.innerHTML = isEn() ? `<b>${esc(nm(p))}</b> <span class="muted">· link ${p.ring}</span><br>Seed: “${esc(deps.seeds[p.seed].title)}”, reached them ${via}.<br><span class="muted">Status: ${STAGE_TXT[p.stage]}.</span>`
+    : `<b>${esc(nm(p))}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(deps.seeds[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
 }
 
 function chain() {
   const el = root.querySelector('#chain'), P = people();
-  if (!P.length) { el.innerHTML = '<p class="muted">لا توجد سلسلة بعد. تظهر هنا حين تصل بذرتك إلى أحد.</p>'; return; }
+  if (!P.length) { el.innerHTML = `<p class="muted">${tr('لا توجد سلسلة بعد. تظهر هنا حين تصل بذرتك إلى أحد.', 'No chain yet. It appears here once your seed reaches someone.')}</p>`; return; }
   if (!P[sel]) sel = P.findIndex(p => p.ring === Math.max(...P.map(x => x.ring)));
   const path = []; for (let j = sel; j >= 0; j = P[j].via) path.unshift(j);
   const s = deps.seeds[P[sel].seed];
   const deep = P.map((p, j) => j).filter(j => P[j].ring >= 3), ends = deep.includes(sel) ? deep.slice(0, 6) : [sel, ...deep.slice(0, 5)];
-  el.innerHTML = `<p class="c-title">طريق «${esc(s.title)}» إلى <b>${esc(nm(P[sel]))}</b></p>
+  el.innerHTML = `<p class="c-title">${isEn() ? `The path of “${esc(s.title)}” to` : `طريق «${esc(s.title)}» إلى`} <b>${esc(nm(P[sel]))}</b></p>
     <ol class="chain">
-      <li class="src"><b>المصدر</b><span>${isQ(s) ? `القرآن الكريم، ${esc(s.sura)} ${ar(s.ayah)}` : esc(s.src)}</span></li>
-      <li class="me"><b>أنت</b><span>أرسلت البذرة</span></li>
-      ${path.map(j => `<li class="${j === sel ? 'end' : ''}"><b>${esc(nm(P[j]))}</b><span>الحلقة ${ar(P[j].ring)}</span></li>`).join('')}
+      <li class="src"><b>${tr('المصدر', 'Source')}</b><span>${isQ(s) ? `${tr('القرآن الكريم، ', 'The Quran, ')}${esc(s.sura)} ${ar(s.ayah)}` : esc(s.src)}</span></li>
+      <li class="me"><b>${tr('أنت', 'You')}</b><span>${tr('أرسلت البذرة', 'sent the seed')}</span></li>
+      ${path.map(j => `<li class="${j === sel ? 'end' : ''}"><b>${esc(nm(P[j]))}</b><span>${tr('الحلقة', 'link')} ${ar(P[j].ring)}</span></li>`).join('')}
     </ol>
-    <p class="tiny">اختر شخصاً آخر لترى طريق البذرة إليه:</p>
-    <div class="chips">${ends.map(j => `<button type="button" class="chip" data-person="${j}" aria-pressed="${j === sel}">${esc(nm(P[j]))}<i>الحلقة ${ar(P[j].ring)}</i></button>`).join('')}</div>`;
+    <p class="tiny">${tr('اختر شخصاً آخر لترى طريق البذرة إليه:', 'Pick someone else to see the seed\'s path to them:')}</p>
+    <div class="chips">${ends.map(j => `<button type="button" class="chip" data-person="${j}" aria-pressed="${j === sel}">${esc(nm(P[j]))}<i>${tr('الحلقة', 'link')} ${ar(P[j].ring)}</i></button>`).join('')}</div>`;
 }
 
 // Optional name, shown only when there is a server to keep it.
-const NAME_NOTE = 'يظهر لمن تصله بذورك، ولمن وصلتك البذور عن طريقهم. بلا اسم تظهر لهم: «شخص من مدينتك».';
+const NAME_NOTE = tr('يظهر لمن تصله بذورك، ولمن وصلتك البذور عن طريقهم. بلا اسم تظهر لهم: «شخص من مدينتك».', 'Shown to people your seeds reach, and to those your seeds came through. Without a name you appear as “someone in your city”.');
 const nameForm = () => !deps.backend.enabled ? '' : `<form class="myname" id="myname">
-    <label for="name-in">اسمك <span class="muted">(اختياري)</span></label>
-    <div class="row"><input id="name-in" maxlength="24" autocomplete="nickname" placeholder="مثال: أبو خالد" value="${esc(deps.store.name())}"><button type="submit" class="btn small ghost">حفظ</button></div>
+    <label for="name-in">${tr('اسمك', 'Your name')} <span class="muted">${tr('(اختياري)', '(optional)')}</span></label>
+    <div class="row"><input id="name-in" maxlength="24" autocomplete="nickname" placeholder="${tr('مثال: أبو خالد', 'e.g. Abu Khalid')}" value="${esc(deps.store.name())}"><button type="submit" class="btn small ghost">${tr('حفظ', 'Save')}</button></div>
     <p class="tiny" id="name-msg" role="status">${NAME_NOTE}</p></form>`;
 
 function side() {
   const all = deps.store.people(), P = people(), v = VIZ[deps.store.viz()], el = root.querySelector('#tree-side'), deeds = deps.store.deeds();
   if (!all.length) {
     el.innerHTML = deeds
-      ? `<p class="reach">بدأت شجرتك 🌱</p>
-      <p class="sub">${deeds === 1 ? 'عملت ببذرة واحدة' : `عملت بالبذور ${ar(deeds)} مرة`}، فنبتت لشجرتك جذور وجذع. أرسل بذرة، وكل من يعمل بها تنبت له ورقة.</p>
-      <div class="actions"><button type="button" class="btn" data-go="seeds">أرسل أول بذرة</button></div>${nameForm()}`
-      : `<p class="reach">شجرتك تنتظر أول عمل</p>
-      <p class="sub">اعمل ببذرة فتنبت جذورها، ثم أرسلها فكل من يعمل بها تنبت له ورقة.</p>
-      <div class="actions"><button type="button" class="btn" data-go="seeds">اختر بذرة</button></div>${nameForm()}`;
+      ? `<p class="reach">${tr('بدأت شجرتك 🌱', 'Your tree has started 🌱')}</p>
+      <p class="sub">${isEn() ? `You acted on seeds ${plural(deeds, 'time', 'times')}, so your tree grew roots and a trunk. Send a seed: everyone who acts on it grows a leaf.` : `${deeds === 1 ? 'عملت ببذرة واحدة' : `عملت بالبذور ${ar(deeds)} مرة`}، فنبتت لشجرتك جذور وجذع. أرسل بذرة، وكل من يعمل بها تنبت له ورقة.`}</p>
+      <div class="actions"><button type="button" class="btn" data-go="seeds">${tr('أرسل أول بذرة', 'Send your first seed')}</button></div>${nameForm()}`
+      : `<p class="reach">${tr('شجرتك تنتظر أول عمل', 'Your tree is waiting for your first deed')}</p>
+      <p class="sub">${tr('اعمل ببذرة فتنبت جذورها، ثم أرسلها فكل من يعمل بها تنبت له ورقة.', 'Act on a seed and its roots grow; then send it, and everyone who acts on it grows a leaf.')}</p>
+      <div class="actions"><button type="button" class="btn" data-go="seeds">${tr('اختر بذرة', 'Pick a seed')}</button></div>${nameForm()}`;
     return;
   }
   // Everyone it reached is counted; only who acted or passed it on is drawn and named.
   const direct = all.filter(p => p.ring === 1).length, n = st => P.filter(p => p.stage === st).length;
-  el.innerHTML = `<p class="reach">وصل أثرك إلى <b>${ar(all.length)}</b></p>
-    <p class="sub">أرسلتها أنت إلى ${ar(direct)}، ووصلت إلى ${ar(all.length - direct)} آخرين عن طريقهم.</p>
-    <ul class="rings"><li><b>${ar(deeds)}</b><span>أعمالك</span></li><li><b>${ar(n('leaf') + n('fruit'))}</b><span>عملوا بها</span></li><li><b>${ar(n('fruit'))}</b><span>علّموها لغيرهم</span></li></ul>
-    <h2 class="sec">بذور أرسلتها</h2>
+  el.innerHTML = `<p class="reach">${tr('وصل أثرك إلى', 'Your athar reached')} <b>${ar(all.length)}</b></p>
+    <p class="sub">${tr(`أرسلتها أنت إلى ${ar(direct)}، ووصلت إلى ${ar(all.length - direct)} آخرين عن طريقهم.`, `You sent it to ${direct}, and it reached ${all.length - direct} more through them.`)}</p>
+    <ul class="rings"><li><b>${ar(deeds)}</b><span>${tr('أعمالك', 'your deeds')}</span></li><li><b>${ar(n('leaf') + n('fruit'))}</b><span>${tr('عملوا بها', 'acted on it')}</span></li><li><b>${ar(n('fruit'))}</b><span>${tr('علّموها لغيرهم', 'passed it on')}</span></li></ul>
+    <h2 class="sec">${tr('بذور أرسلتها', 'Seeds you sent')}</h2>
     <ul class="mine">${groups(all).map(([i, ids]) => `<li><span class="t">${esc(deps.seeds[i].title)}</span><span class="n">${count(ids.length, v.words)}</span></li>`).join('')}</ul>
-    <p class="note">هذه الأرقام تظهر لك أنت فقط. لا يوجد ترتيب عام ولا مقارنة بين المستخدمين.</p>
-    <div class="actions"><button type="button" class="btn ghost" data-go="seeds">أرسل بذرة جديدة</button></div>${nameForm()}`;
+    <p class="note">${tr('هذه الأرقام تظهر لك أنت فقط. لا يوجد ترتيب عام ولا مقارنة بين المستخدمين.', 'Only you see these numbers. There is no public ranking and no comparing people.')}</p>
+    <div class="actions"><button type="button" class="btn ghost" data-go="seeds">${tr('أرسل بذرة جديدة', 'Send a new seed')}</button></div>${nameForm()}`;
 }
 
 /** Redraw the whole page for the current drawing choice and data. */
@@ -138,9 +142,9 @@ export function bindTree(el, d) {
   root = el; deps = d;
   root.innerHTML = `<div class="tree-layout">
     <div class="tree-card">
-      <div class="seg" id="seg" role="group" aria-label="شكل عرض الأثر"></div>
+      <div class="seg" id="seg" role="group" aria-label="${tr('شكل عرض الأثر', 'How to show your athar')}"></div>
       <p class="viz-cap" id="viz-cap"></p>
-      <canvas id="tree" aria-label="رسم أثرك: كل عنصر يمثل شخصاً وصله الخير"></canvas>
+      <canvas id="tree" aria-label="${tr('رسم أثرك: كل عنصر يمثل شخصاً وصله الخير', 'Your athar: each mark is a person the good reached')}"></canvas>
       <ul class="legend" id="legend"></ul>
       <div class="leaf-info" id="leaf-info" role="status"></div>
       <div class="chain-box" id="chain" hidden></div>
@@ -151,10 +155,10 @@ export function bindTree(el, d) {
     if (e.target.id !== 'myname') return;
     e.preventDefault();
     const msg = root.querySelector('#name-msg');
-    msg.textContent = 'جارٍ الحفظ…';
+    msg.textContent = tr('جارٍ الحفظ…', 'Saving…');
     const ok = await deps.backend.setName(root.querySelector('#name-in').value);
     if (ok) root.querySelector('#name-in').value = deps.store.name();
-    msg.textContent = ok ? (deps.store.name() ? 'حُفظ اسمك.' : 'حُذف الاسم.') : 'تعذّر الحفظ الآن. جرّب بعد قليل.';
+    msg.textContent = ok ? (deps.store.name() ? tr('حُفظ اسمك.', 'Name saved.') : tr('حُذف الاسم.', 'Name removed.')) : tr('تعذّر الحفظ الآن. جرّب بعد قليل.', 'Could not save now. Try again shortly.');
   });
   root.querySelector('#seg').addEventListener('click', e => {
     const b = e.target.closest('[data-viz]'); if (!b) return;

@@ -372,3 +372,15 @@ html.big { font-size: 118%; }
 
 /* bot check: hidden unless Cloudflare asks the visitor to tick a box */
 .captcha { position: fixed; z-index: 80; inset-inline: 0; bottom: 90px; display: flex; justify-content: center; }
+
+/* English: the published translation under the Arabic text, and left-to-right layout. */
+.tr { font-family: var(--font-ui); font-size: 1rem; line-height: 1.65; color: var(--ink); margin: 8px 0 0; text-align: start; text-wrap: pretty; }
+.tr p { margin: 0 0 6px; }
+.tr-by { display: block; margin-top: 4px; font-size: .78rem; color: var(--muted); }
+.today .tr { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+html[lang="en"] .matn { text-align: right; }
+html[lang="en"] .matn.center, html[lang="en"] .verses .matn { text-align: center; }
+html[lang="en"] .brand { font-family: var(--font-text); letter-spacing: .2px; }
+.lang { font-size: .82rem; min-width: 40px; padding: 0 10px; }
+html[lang="en"] .src-link::after { content: " ›"; }
+html[lang="en"] .origin blockquote { direction: rtl; text-align: right; }

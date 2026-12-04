@@ -1,4 +1,5 @@
 // Boot: load the seeds, wire the three pages and the sheet, route on the hash.
+import { translatePage, tr, isEn, switchLang } from './i18n.js';
 import { createStore } from './store.js';
 import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
@@ -12,7 +13,19 @@ import { createBackend, visiblePeople } from './backend.js';
 import { setShareCode } from './share.js';
 import { SUPABASE_URL, SUPABASE_KEY, TURNSTILE_KEY } from './config.js';
 
+translatePage();
 const seeds = await (await fetch(new URL('../data/seeds.json', import.meta.url))).json();
+// In English each seed also carries its English title, hint, quiz and published translation.
+if (isEn()) {
+  try {
+    const en = await (await fetch(new URL('../data/seeds.en.json', import.meta.url))).json();
+    seeds.forEach((s, i) => {
+      const e = en[i]; if (!e) return;
+      // Shown fields switch to English; the Arabic text itself stays, with its translation in s.en.tr.
+      Object.assign(s, { en: e, arTitle: s.title, title: e.title, hint: e.hint, q: e.q, opts: e.opts, pre: e.pre, nar: e.nar, src: e.src, lafz: e.lafz }, e.sura ? { sura: e.sura } : {});
+    });
+  } catch { /* English extras missing: Arabic content stays */ }
+}
 // Word meanings, each from a named commentary. Missing or broken: texts show without them.
 try { setMeanings(await (await fetch(new URL('../data/meanings.json', import.meta.url))).json()); } catch { /* no meanings */ }
 
@@ -34,7 +47,7 @@ const captcha = () => !TURNSTILE_KEY ? Promise.resolve('') : new Promise(resolve
     box.className = 'captcha'; document.body.append(box);
     const done = t => { box.remove(); resolve(t || ''); };
     try {
-      globalThis.turnstile.render(box, { sitekey: TURNSTILE_KEY, appearance: 'interaction-only', language: 'ar', callback: done, 'error-callback': () => done(''), 'timeout-callback': () => done('') });
+      globalThis.turnstile.render(box, { sitekey: TURNSTILE_KEY, appearance: 'interaction-only', language: isEn() ? 'en' : 'ar', callback: done, 'error-callback': () => done(''), 'timeout-callback': () => done('') });
     } catch { done(''); }
   };
   if (globalThis.turnstile) return run();
@@ -97,7 +110,7 @@ function announceLeaves() {
   const seen = new Set(store.seenLeaves());
   const n = visiblePeople(store.people()).filter(p => p.stage !== 'bud' && !seen.has(p.key)).length;
   if (!n) return;
-  if ($('v-tree').hidden) toast(n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${ar(n)} أوراق جديدة في شجرتك 🌱`, 'my-tree', 'شاهدها');
+  if ($('v-tree').hidden) toast(n === 1 ? tr('نبتت ورقة جديدة في شجرتك 🌱', 'A new leaf grew on your tree 🌱') : tr(`نبتت ${ar(n)} أوراق جديدة في شجرتك 🌱`, `${n} new leaves grew on your tree 🌱`), 'my-tree', tr('شاهدها', 'See it'));
   else growNew();
 }
 
@@ -128,7 +141,8 @@ new MutationObserver(repaint).observe(document.documentElement, { attributes: tr
 
 // Large text for those who need it, remembered on this phone.
 const bigBtn = $('big');
-const applyBig = () => { document.documentElement.classList.toggle('big', store.big()); bigBtn.setAttribute('aria-pressed', store.big()); bigBtn.textContent = store.big() ? 'أ أ' : 'أ'; };
+const applyBig = () => { document.documentElement.classList.toggle('big', store.big()); bigBtn.setAttribute('aria-pressed', store.big()); bigBtn.textContent = store.big() ? tr('أ أ', 'A A') : tr('أ', 'A'); };
+$('lang').addEventListener('click', () => switchLang(isEn() ? 'ar' : 'en'));
 bigBtn.addEventListener('click', () => { store.setBig(!store.big()); applyBig(); repaint(); });
 applyBig();
 

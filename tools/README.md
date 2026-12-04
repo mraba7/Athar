@@ -55,3 +55,13 @@ test fails if it is not in the text or has no source.
 
 - Replace `quran.json` with a verified Uthmani text (King Fahd Complex or equivalent).
 - Add the الدرر السنية page link for every hadith after manual review.
+
+## Quran text and English
+
+- `fetch_qpc.py 2:255 …` stores verses in the King Fahd Complex Hafs text (`qpc_hafs.json`,
+  from api.quran.com `text_qpc_hafs`). `build_seeds.py` takes every verse from it, and
+  `verify_quran.py` (online) and `tests/quran.test.js` (offline) check it letter for letter.
+- `build_en.py [--fetch]` writes `web/data/seeds.en.json`: our English titles, hints and quizzes,
+  plus published translations only: Sahih International for verses (`en_quran.json`), and the
+  English editions of the two Sahihs (full narration) for hadith. Order: build_seeds → build_en
+  → build_og → build_pages.

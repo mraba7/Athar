@@ -8,7 +8,7 @@ CONFIG = "export const SUPABASE_URL = 'http://localhost:54321';\nexport const SU
 errors = []
 
 def person(browser, intro_seen=True):
-    ctx = browser.new_context(viewport={'width': 412, 'height': 900}, service_workers='block')
+    ctx = browser.new_context(viewport={'width': 412, 'height': 900}, service_workers='block', locale='ar-SA', timezone_id='Asia/Riyadh')
     ctx.route('**/src/config.js', lambda r: r.fulfill(body=CONFIG, content_type='text/javascript'))
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append(str(e)))

@@ -1,12 +1,13 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v2';
+const CACHE = 'athar-v3';
 const SHELL = [
   './',
   'index.html',
   'styles/app.css',
   'data/seeds.json',
   'data/meanings.json',
+  'data/seeds.en.json',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',
@@ -19,6 +20,7 @@ const SHELL = [
   'src/draw/story.js',
   'src/draw/tree.js',
   'src/draw/wheat.js',
+  'src/i18n.js',
   'src/main.js',
   'src/place.js',
   'src/prayer.js',
