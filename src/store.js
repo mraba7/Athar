@@ -10,7 +10,7 @@ const K = {
   deeds: 'athar.deeds', acted: 'athar.acted', city: 'athar.city', big: 'athar.big', reciter: 'athar.reciter',
   wird: 'athar.wird', review: 'athar.review', shown: 'athar.shown', push: 'athar.push',
 };
-const RECITERS = ['maher', 'yasser'];
+const RECITERS = ['sudais', 'shuraym'];
 const DAY = 864e5;
 const addDays = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10);
 
@@ -87,7 +87,7 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     setCity(c) { write(K.city, c || ''); },
     big: () => read(K.big) === '1',
     setBig(on) { write(K.big, on ? '1' : '0'); },
-    reciter: () => { const r = read(K.reciter); return RECITERS.includes(r) ? r : 'maher'; },
+    reciter: () => { const r = read(K.reciter); return RECITERS.includes(r) ? r : 'sudais'; },
     setReciter(r) { if (RECITERS.includes(r)) write(K.reciter, r); },
 
     /** Keys of the leaves already shown growing, so each new one grows once. */
