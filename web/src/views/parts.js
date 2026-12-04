@@ -54,7 +54,10 @@ export function matn(s, cls = '', meanings = MEANINGS) {
   let body = isQ(s) ? '﴿' + esc(s.text) + '﴾' : esc(s.text);
   (meanings?.[s.ref] ?? []).forEach((m, k) => {
     const w = esc(m.w), at = body.indexOf(w);
-    if (at >= 0) body = body.slice(0, at) + `<button type="button" class="g" data-ref="${esc(s.ref)}" data-g="${k}">${w}</button>` + body.slice(at + w.length);
+    if (at < 0) return;
+    // Letters joined to the word before it (وَ، فَ، بِ) stay on its line: no lone «وَ» at a line's end.
+    let k0 = at; while (k0 > 0 && !/[\s>«»]/.test(body[k0 - 1])) k0--;
+    body = body.slice(0, k0) + `<span class="nw">${body.slice(k0, at)}<button type="button" class="g" data-ref="${esc(s.ref)}" data-g="${k}">${w}</button></span>` + body.slice(at + w.length);
   });
   const arAttr = isEn() ? ' lang="ar" dir="rtl"' : '';
   // Until the first word is opened, say once under the text that shaded words explain themselves.
@@ -71,13 +74,16 @@ export function textBlock(s, small = false) {
   return (s.pre ? `<p class="pre">${esc(s.pre)}</p>` : '') + matn(s, small ? 'sm' : '') + `<p class="nar">${sourceLine(s)}</p>`;
 }
 
+/** The start of a text for a card: whole words only, then «…», so no word of it is cut in half. */
+const excerpt = (t, n = 11) => { const w = t.replace(/[«»]/g, '').split(/\s+/).filter(Boolean); return w.length > n ? w.slice(0, n).join(' ') + ' …' : w.join(' '); };
+
 /** One library card. `badge` overrides the seed's own time label. */
 export function packet(seeds, i, did, badge) {
   const s = seeds[i], c = catOf(s.cat), b = badge ?? timeBadge(s);
   return `<button type="button" class="packet ${did ? 'did' : ''}" data-seed="${i}" style="--c:var(${c.c})">
     <span class="meta"><span class="cat">${c.one}</span>${did ? `<span class="did-mark">${tr('عملت بها اليوم', 'Done today')}</span>` : `<span>${pad(i + 1)}</span>`}</span>
     <h3>${esc(s.title)}</h3>
-    <p class="ex"${isEn() ? ' lang="ar" dir="rtl"' : ''}>${esc(s.text.replace(/[«»]/g, ''))}</p>
+    <p class="ex"${isEn() ? ' lang="ar" dir="rtl"' : ''}>${esc(excerpt(s.text))}</p>
     <span class="foot">${stamp(s)}${b ? `<span class="badge">${esc(b)}</span>` : ''}</span>
   </button>`;
 }

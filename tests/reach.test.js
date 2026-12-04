@@ -157,3 +157,42 @@ test('adhkar reminders sit beside the seed reminders and go out as kind adhkar',
   assert.deepEqual(due.map(d => [d.kind, d.slot]).sort(), [['adhkar', 'bed'], ['daily', 'sleep']]);
   assert.equal(await one(t, a, "select public.set_adhkar('[]'::jsonb, 'ar')"), 0);
 });
+
+test('review fixes: push hosts, places, hidden deeds, day-only times, delete removes the sign-in', async () => {
+  const t = await freshDb(), a = await t.person(), b = await t.person();
+  assert.equal(await one(t, a, "select public.save_push('https://evil.example.com/x', 'k', 's')"), false);
+  assert.equal(await one(t, a, "select public.save_push('https://fcm.googleapis.com/fcm/send/abc', 'k', 's')"), true);
+  assert.equal(await one(t, a, "select public.save_push('https://web.push.apple.com/QX', 'k', 's')"), true);
+  await t.as(a, "select public.set_place('SA', 'www.bad.com')");
+  assert.deepEqual((await t.db.query('select cc, city from public.profiles where user_id = $1', [a])).rows[0], { cc: 'SA', city: null });
+  await t.as(a, "select public.set_place('xx', 'المدينة المنورة')");
+  assert.deepEqual((await t.db.query('select cc, city from public.profiles where user_id = $1', [a])).rows[0], { cc: null, city: 'المدينة المنورة' });
+  const code = await one(t, a, 'select public.my_code()');
+  await t.as(b, 'select public.open_seed($1, 20)', [code]);
+  await t.as(b, 'select public.open_seed($1, 7)', [code]);
+  assert.equal(await one(t, b, 'select public.mark_seed(20, 1)'), false, 'a hidden deed is not reported');
+  assert.equal(await one(t, b, 'select public.mark_seed(7, 1)'), true);
+  const tree = await t.as(a, 'select seed, stage, at from public.my_tree() order by seed');
+  assert.deepEqual(tree.map(r => [r.seed, r.stage]), [[7, 1], [20, 0]]);
+  assert.equal(new Date(tree[0].at).getUTCHours() + new Date(tree[0].at).getUTCMinutes(), 0, 'by the day only');
+  assert.equal(await one(t, b, 'select public.mark_seed(20, 2)'), true, 'passing it on still counts');
+  assert.equal(await one(t, b, 'select public.delete_me()'), true);
+  assert.equal((await t.db.query('select count(*)::int n from auth.users where id = $1', [b])).rows[0].n, 0);
+});
+
+test('a recovery key moves my tree to another phone; wrong keys are limited', async () => {
+  const t = await freshDb(), a = await t.person(), b = await t.person(), c = await t.person();
+  const code = await one(t, a, 'select public.my_code()');
+  await t.as(b, 'select public.open_seed($1, 7)', [code]);
+  await t.as(b, 'select public.mark_seed(7, 1)');
+  const key = await one(t, a, 'select public.recovery_key()');
+  assert.match(key, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  for (let i = 0; i < 10; i++) assert.equal(await one(t, c, "select public.restore_me('AAAA-BBBB-CCCC')"), null);
+  assert.equal(await one(t, c, 'select public.restore_me($1)', [key]), null, 'ten wrong tries a day');
+  const d = await t.person();
+  assert.equal(await one(t, d, 'select public.restore_me($1)', [key.toLowerCase()]), code);
+  assert.equal(await one(t, d, 'select public.my_code()'), code);
+  const tree = await t.as(d, 'select seed, stage from public.my_tree()');
+  assert.deepEqual(tree.map(r => [r.seed, r.stage]), [[7, 1]]);
+  assert.equal((await t.as(a, 'select * from public.my_tree()')).length, 0, 'the old phone no longer has it');
+});

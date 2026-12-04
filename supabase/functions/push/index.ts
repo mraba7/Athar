@@ -23,16 +23,21 @@ Deno.serve(async req => {
   const { data, error } = await db.rpc('due_pushes');
   if (error) return new Response(error.message, { status: 500 });
   let sent = 0, gone = 0;
-  for (const p of data ?? []) {
-    const sub = { endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } };
-    try {
-      await webpush.sendNotification(sub, JSON.stringify({ kind: p.kind, seed: p.seed, leaves: p.leaves, lang: p.lang, slot: p.slot }), { TTL: 6 * 3600, urgency: 'normal' });
-      sent++;
-    } catch (err) {
-      // The phone unsubscribed or the address expired: forget it.
-      const code = (err as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) { await db.from('push_subs').delete().eq('endpoint', p.endpoint); gone++; }
-    }
+  // In batches of 25 at once, each given at most 8 seconds: one slow or dead address cannot hold up
+  // everyone else's reminder (the database only accepts the browsers' own push services anyway).
+  const rows = data ?? [];
+  for (let i = 0; i < rows.length; i += 25) {
+    await Promise.allSettled(rows.slice(i, i + 25).map(async p => {
+      const sub = { endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } };
+      try {
+        await webpush.sendNotification(sub, JSON.stringify({ kind: p.kind, seed: p.seed, leaves: p.leaves, lang: p.lang, slot: p.slot }), { TTL: 6 * 3600, urgency: 'normal', timeout: 8000 });
+        sent++;
+      } catch (err) {
+        // The phone unsubscribed or the address expired: forget it.
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) { await db.from('push_subs').delete().eq('endpoint', p.endpoint); gone++; }
+      }
+    }));
   }
   return Response.json({ sent, gone });
 });

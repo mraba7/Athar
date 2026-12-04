@@ -38,10 +38,13 @@ def page(template, site, seed, number, en=None):
     image = f'/og/en/{nn}.jpg' if en else f'/og/{nn}.jpg'
     html = re.sub(r'<meta property="og:[^>]*>\n', '', template)
     html = re.sub(r'<meta name="description"[^>]*>\n', '', html)
+    html = re.sub(r'<(?:link rel="canonical"|meta name="twitter:)[^>]*>\n', '', html)
     html = swap(html, f'<title>{APP}</title>', f'''<title>{title}</title>
 <meta name="description" content="{text}">
 <meta name="athar-seed" content="{number}">{'<meta name="athar-lang" content="en">' if en else ''}
 <link rel="canonical" href="https://{site}{path}">
+<link rel="alternate" hreflang="ar" href="https://{site}/s/{nn}/">
+<link rel="alternate" hreflang="en" href="https://{site}/s/{nn}/en/">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{text}">
 <meta property="og:type" content="article">
@@ -55,7 +58,7 @@ def page(template, site, seed, number, en=None):
 <meta name="twitter:card" content="summary_large_image">''')
     # The page sits two (English: three) folders down, so every local path climbs to the root.
     up = '../../../' if en else '../../'
-    html = re.sub(r'(href|src)="((?:styles|src|icons|fonts)/[^"]+|manifest\.webmanifest)"', lambda m: f'{m.group(1)}="{up}{m.group(2)}"', html)
+    html = re.sub(r'(href|src)="((?:styles|src|icons|fonts|data)/[^"]+|manifest\.webmanifest)"', lambda m: f'{m.group(1)}="{up}{m.group(2)}"', html)
     return html
 
 
@@ -88,6 +91,13 @@ def main():
         os.makedirs(os.path.join(folder, 'en'))
         with open(os.path.join(folder, 'en', 'index.html'), 'w', encoding='utf-8') as f:
             f.write(page(template, site, seed, i + 1, en[i]))
+    # For search engines: every page, Arabic and English, and where the list is.
+    urls = [f'https://{site}/'] + [f'https://{site}/s/{i:02d}/{e}' for i in range(1, len(seeds) + 1) for e in ('', 'en/')]
+    with open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+    with open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8') as f:
+        f.write(f'User-agent: *\nAllow: /\nSitemap: https://{site}/sitemap.xml\n')
     print(f'{len(seeds)} pages → web/s/ (site: {site})')
 
 

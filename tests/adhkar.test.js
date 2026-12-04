@@ -16,7 +16,7 @@ test('four lists; every dhikr has a count, a source and an accepted grade', () =
       const at = `${c.k} ${i + 1}`;
       assert.ok(Number.isInteger(it.n) && it.n >= 1, `${at}: count`);
       assert.ok(it.src && GRADES.includes(it.grade), `${at}: ${it.src} ${it.grade}`);
-      assert.ok(it.enc || it.bukhari, `${at}: where it comes from`);
+      assert.ok(it.enc || it.bukhari || it.muslim, `${at}: where it comes from`);
       if (it.t === 'q') it.verses.filter(v => v.k).forEach(v => assert.equal(v.text, QPC[v.k], `${at}: ${v.k} is the Mushaf text`));
       else assert.ok(it.text.length >= 8 && !/[«»]/.test(it.text), `${at}: text`);
     });

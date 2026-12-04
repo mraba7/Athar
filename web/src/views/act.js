@@ -30,7 +30,7 @@ export async function verseUrls(reciter, verses) {
 /* ---------- hold to say ---------- */
 
 export const holdHtml = seconds => `<button type="button" class="hold" id="hold" aria-describedby="hold-msg">
-    <span class="fill" id="hold-fill"></span><span class="lab" id="hold-lab">اضغط مطوّلاً وأنت تقولها</span></button>
+    <span class="fill" id="hold-fill"></span><span class="lab" id="hold-lab">${tr('اضغط مطوّلاً وأنت تقولها', 'Press and hold while you say it')}</span></button>
   <p class="hold-msg" id="hold-msg">${tr(`أبقِ إصبعك على الزر حتى تُتمّ الدعاء (${ar(seconds)} ثوانٍ تقريباً).`, `Keep your finger on the button until you finish the dua (about ${seconds} seconds).`)}</p>`;
 
 /** Wire the hold button: it fills over `seconds` while held; letting go early starts again. */
