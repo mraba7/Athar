@@ -66,5 +66,12 @@ with sync_playwright() as p:
     print('11 reach of the seed on home (if featured):', a.inner_text('#reach')[:120].replace('\n', ' ') or '(not featured now)')
     reach = a.evaluate("fetch('http://localhost:54321/rest/v1/rpc/seed_reach', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({p_seed: 7})}).then(r => r.json())")
     print('12 seed 7 reach from the server:', reach)
+    # Adhkar: open after-prayer from home, count «أستغفر الله» three times, move to the next one.
+    a.goto(B + '/#adhkar/prayer'); a.wait_for_selector('#adh-tap')
+    for _ in range(3): a.click('#adh-tap'); a.wait_for_timeout(80)
+    a.wait_for_timeout(600)
+    print('13 adhkar after 3 taps:', a.inner_text('.adh-pn').replace('\n', ' '))
+    a.goto(B + '/'); a.wait_for_selector('.adh-b')
+    print('14 home adhkar buttons:', ' | '.join(x.inner_text().replace('\n', ' ') for x in a.query_selector_all('.adh-b')))
     print('errors:', errors)
     b.close()

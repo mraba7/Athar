@@ -68,4 +68,8 @@ test fails if it is not in the text or has no source.
   translations, unchanged and with the source named) and `web/data/explain.json` (the short
   explanations). A hadith with no exact match shows an honest "not available yet" note.
   Order: build_seeds → fetch_enc (when sources change) → build_en
+- `build_adhkar.py [--fetch]` writes `web/data/adhkar.json` (morning, evening, sleep, after prayer).
+  Each hadith dhikr is cut letter for letter from its HadeethEnc text between two phrases, with
+  HadeethEnc's grade (صحيح/حسن only) and attribution; verses come from `qpc_hafs.json`. `--fetch`
+  refreshes the cached sources in `tools/adhkar_src.json`.
   → build_og → build_pages.

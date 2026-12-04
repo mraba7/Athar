@@ -5,6 +5,8 @@ import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
 import { openSheet, bindSheet, setSender, refreshLinks, openReview } from './views/sheet.js';
 import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
+import { renderAdhkar, renderAdhkarStrip, bindAdhkar, setAdhkar } from './views/adhkar.js';
+import { ADHKAR_KEYS } from './adhkar.js';
 import { setMeanings, meaningOf, gHintDone, setExplain } from './views/parts.js';
 import { canRecord } from './views/voice.js';
 import { placeOf, zoneOf, cityLabel } from './place.js';
@@ -33,6 +35,7 @@ if (isEn()) {
 const getJson = f => fetch(new URL(`../data/${f}`, import.meta.url)).then(r => r.json()).catch(() => null);
 // The explanations (larger) are awaited only on a seed's own page, which opens it at once.
 const explainP = getJson('explain.json').then(x => { if (x) setExplain(x); });
+const adhkarP = getJson('adhkar.json').then(x => { setAdhkar(x); });
 const meanings = await getJson('meanings.json');
 if (meanings) setMeanings(meanings);
 if (document.querySelector('meta[name="athar-seed"]')) await explainP;
@@ -77,16 +80,21 @@ const deps = {
 const $ = id => document.getElementById(id);
 
 const mini = () => drawMini($('mini'), deps.store);
-const renderAll = () => { renderHome(document, deps); renderLibrary(document, deps); mini(); };
+const renderAll = () => { renderHome(document, deps); renderAdhkarStrip(document, deps); renderLibrary(document, deps); mini(); };
+// #adhkar/morning … → that list's page.
+const adhkarOf = () => { const m = /^#adhkar\/(\w+)$/.exec(location.hash); return m && ADHKAR_KEYS.includes(m[1]) ? m[1] : null; };
+const paintAdhkar = () => { const k = adhkarOf(); if (k) renderAdhkar($('v-adhkar'), deps, k); };
 
 function route() {
-  const page = location.hash === '#my-tree' ? 'my-tree' : location.hash === '#library' ? 'library' : 'seeds';
-  $('v-now').hidden = page !== 'seeds'; $('v-lib').hidden = page !== 'library'; $('v-tree').hidden = page !== 'my-tree';
+  const page = location.hash === '#my-tree' ? 'my-tree' : location.hash === '#library' ? 'library' : adhkarOf() ? 'adhkar' : 'seeds';
+  $('v-now').hidden = page !== 'seeds'; $('v-lib').hidden = page !== 'library'; $('v-tree').hidden = page !== 'my-tree'; $('v-adhkar').hidden = page !== 'adhkar';
   document.querySelectorAll('[data-tab]').forEach(b => {
     if (b.dataset.tab === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
-  if (page === 'my-tree') { renderTree(); growNew(); refreshTree(); } else requestAnimationFrame(mini);
+  if (page === 'my-tree') { renderTree(); growNew(); refreshTree(); }
+  else if (page === 'adhkar') paintAdhkar();
+  else { renderAdhkarStrip(document, deps); requestAnimationFrame(mini); }
 }
 
 /** My share code is known (or just arrived): use it in every link from now on. */
@@ -142,6 +150,8 @@ bindHome(document, deps, () => renderHome(document, deps));
 bindLibrary(document, () => renderLibrary(document, deps));
 bindSheet(deps, renderAll);
 bindTree($('v-tree'), deps);
+bindAdhkar($('v-adhkar'), deps, adhkarOf, paintAdhkar);
+adhkarP.then(() => { renderAdhkarStrip(document, deps); paintAdhkar(); });
 // Theme changes repaint the canvases, which read their colours from CSS.
 const repaint = () => { mini(); if (!$('v-tree').hidden) renderTree(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
