@@ -11,7 +11,7 @@ dhikr goal, a personal message on a sent seed, a teacher/class mode.
 | Each shared link previews its own seed (1200×630, whole text or title only, never cut) | `web/src/draw/og.js`, `tools/build_og.py`, `web/og/`, `tools/build_pages.py` |
 | Seed reach box: acted, sent, countries, latest city (only after 10 people) | `seed_reach()` in the second migration, `views/home.js` |
 | Hold-to-say for duas said once (length from the text) | `views/act.js`, `seeds.js` (`holdSeconds`) |
-| Verses read one by one, or heard verse by verse (المعيقلي، الدوسري) | `views/act.js`, `seeds.js` (`readVerses`) |
+| Verses read one by one, or heard verse by verse (السديس، الشريم) | `views/act.js`, `seeds.js` (`readVerses`) |
 | Pledge with a reminder time and a push «هل عملت بها؟» with نعم / ليس بعد | `push.js`, `time.js` (`reminderChoices`), `sw.js`, `remind()`, `supabase/functions/push` |
 | Tree privacy: a name only if chosen, otherwise «شخص من جدة»; people who only opened are not drawn | `my_tree()` returns `city`, `backend.js` (`visiblePeople`), `views/tree.js` |
 | Roots from my own deeds; the tree stands before the first leaf | `draw/tree.js`, `store.deeds()` |
@@ -36,8 +36,12 @@ dhikr goal, a personal message on a sent seed, a teacher/class mode.
 - **"Opened only" is never shown to the sender** (not drawn, not counted by stage); the total
   "وصل أثرك إلى" still includes them. Cost: none known.
 - **Hold-to-say length** ≈ 0.1 s per letter (3–25 s). Cost: a slow reader may need a second hold.
-- **Recitation audio is streamed from everyayah.com** per verse. The site states no terms of use;
-  ask them (or switch to a licensed source) before a public launch.
+- **Recitation audio comes from Quran Foundation (Quran.com)** under its developer terms, through
+  the `quran-audio` function (app «Silsilat Al-Athar», client id a5a7eb6c-…). Quran.com has no
+  verse-by-verse المعيقلي or الدوسري, so the owner chose السديس and الشريم. Pre-live credentials
+  serve only surahs 1–2 and two other reciters; until production access is approved (request it
+  in the Quran Foundation developer console, then set the function secret `QF_ENV=production`),
+  every verse falls back to the same reciter on everyayah.com.
 - **Voice messages never leave the phone** except through the share sheet. WhatsApp shows them as
   an audio clip, not a native voice note.
 - **"بصوت قارئ" for hadith was not built**: there are no recordings yet. A reader must record them.

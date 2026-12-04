@@ -2,13 +2,29 @@
 // read one by one (or heard from a reciter, verse by verse) before «قرأتها» opens.
 import { ar, esc } from '../util.js';
 import { ICON_PLAY, ICON_PAUSE } from './parts.js';
+import { SUPABASE_URL } from '../config.js';
 
+// Recitations come from Quran Foundation (Quran.com) under its developer terms, through our
+// quran-audio function. A verse it cannot serve yet is played from everyayah.com instead.
 export const RECITERS = {
-  maher: { name: 'ماهر المعيقلي', folder: 'MaherAlMuaiqly128kbps' },
-  yasser: { name: 'ياسر الدوسري', folder: 'Yasser_Ad-Dussary_128kbps' },
+  sudais: { name: 'عبدالرحمن السديس', folder: 'Abdurrahmaan_As-Sudais_192kbps' },
+  shuraym: { name: 'سعود الشريم', folder: 'Saood_ash-Shuraym_128kbps' },
 };
 const pad3 = n => String(n).padStart(3, '0');
-export const ayahUrl = (reciter, sura, n) => `https://everyayah.com/data/${RECITERS[reciter].folder}/${pad3(sura)}${pad3(n)}.mp3`;
+export const fallbackUrl = (reciter, sura, n) => `https://everyayah.com/data/${RECITERS[reciter].folder}/${pad3(sura)}${pad3(n)}.mp3`;
+
+/** The verses' audio addresses for a reciter: Quran.com where it has them, the fallback otherwise. */
+export async function verseUrls(reciter, verses) {
+  const keys = verses.map(v => `${v.sura}:${v.n}`);
+  let got = {};
+  if (SUPABASE_URL) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/quran-audio?r=${reciter}&keys=${keys.join(',')}`);
+      if (res.ok) got = await res.json();
+    } catch { /* fallback below */ }
+  }
+  return verses.map((v, i) => got[keys[i]] || fallbackUrl(reciter, v.sura, v.n));
+}
 
 /* ---------- hold to say ---------- */
 
@@ -75,7 +91,12 @@ export function wireVerses(root, verses, store, onDone) {
   const play = root.querySelector('#play'), bar = root.querySelector('#pbar'), note = root.querySelector('#v-note');
   const audio = new Audio();
   audio.preload = 'auto';
-  let at = -1, playing = false;
+  let at = -1, playing = false, urls = null, urlsFor = '';
+  const urlFor = async i => {
+    const r = store.reciter();
+    if (!urls || urlsFor !== r) { urls = await verseUrls(r, verses); urlsFor = r; }
+    return urls[i];
+  };
   const sync = () => {
     const n = lines.filter(l => l.classList.contains('read')).length;
     btn.disabled = n < lines.length;
@@ -88,9 +109,12 @@ export function wireVerses(root, verses, store, onDone) {
     if (i >= verses.length) { at = -1; setPlaying(false); bar.style.width = '100%'; return; }
     at = i; lines[i].classList.add('on');
     lines[i].scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    audio.src = ayahUrl(store.reciter(), verses[i].sura, verses[i].n);
-    audio.play().then(() => setPlaying(true), () => { setPlaying(false); note.textContent = 'تعذّر تشغيل التلاوة الآن. اقرأها بنفسك واضغط على كل آية.'; });
+    const fail = () => { setPlaying(false); note.textContent = 'تعذّر تشغيل التلاوة الآن. اقرأها بنفسك واضغط على كل آية.'; };
+    const start = src => { if (at !== i) return undefined; audio.src = src; return audio.play().then(() => setPlaying(true), fail); };
+    // Phones allow sound only straight from a tap: play at once when the addresses are known.
+    if (urls && urlsFor === store.reciter()) start(urls[i]); else urlFor(i).then(start, fail);
   };
+  urlFor(0).catch(() => {});                       // fetch the addresses before the first tap
   audio.addEventListener('timeupdate', () => {
     if (at < 0 || !audio.duration) return;
     bar.style.width = (((at + audio.currentTime / audio.duration) / verses.length) * 100).toFixed(1) + '%';
