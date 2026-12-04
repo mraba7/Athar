@@ -1,6 +1,6 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v10';
+const CACHE = 'athar-v11';
 const SHELL = [
   './',
   'index.html',
