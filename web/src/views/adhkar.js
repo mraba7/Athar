@@ -4,7 +4,7 @@
 import { tr, isEn } from '../i18n.js';
 import { ar, esc } from '../util.js';
 import { ADHKAR_KEYS, ADHKAR_SEED, adhkarNow, createAdhkarStore, tapStep, nextAdhkar } from '../adhkar.js';
-import { trBlock, copyText } from './parts.js';
+import { trBlock, copyText, ICON_WA } from './parts.js';
 import { shareLink, SITE } from '../share.js';
 
 let LISTS = null;                         // web/data/adhkar.json, once loaded
@@ -96,7 +96,8 @@ function doneHtml(c, deps, date, close, title) {
     <div class="dn-hero">${SPROUT}</div>
     <h1>${isEn() ? `${title}: done` : `تمّت ${title}`}</h1><p class="dn-sub">${tr('تقبّل الله منك.', 'May Allah accept it from you.')}</p>
     ${virtue}${streak}${next}
-    <section class="dn-share"><button type="button" class="btn" data-adh-share>${tr('أرسلها لغيرك 🌱', 'Send it to someone 🌱')}</button><p>${tr('إذا أتمّها أحد عن طريقك، نبتت ورقة في شجرتك.', 'If someone finishes it through you, a leaf grows on your tree.')}</p></section>
+    <section class="dn-share"><div class="send"><a class="pill big wa" data-adh-wa href="https://wa.me/" target="_blank" rel="noopener">${ICON_WA}${tr('أرسلها بالواتساب', 'Send on WhatsApp')}</a>
+      <button type="button" class="pill big more" data-adh-share>${tr('طرق أخرى', 'Other ways')}</button></div><p>${tr('إذا أتمّها أحد عن طريقك، نبتت ورقة في شجرتك.', 'If someone finishes it through you, a leaf grows on your tree.')}</p></section>
     <button type="button" class="linkish dn-again" data-adh-again>${tr('ابدأ من جديد', 'Start again')}</button></div>`;
 }
 
@@ -175,6 +176,17 @@ export function bindAdhkar(el, deps, current, rerender, openRem) {
       });
     }
     if (e.target.closest('[data-adh-rem]')) return void openRem?.();
+    const wa = e.target.closest('[data-adh-wa]');
+    if (wa) {
+      // The link carries my code, so whoever finishes it through me becomes a leaf on my tree.
+      e.preventDefault();
+      return void deps.backend.code().then(code => {
+        const url = `https://${SITE}/${code ? `?c=${encodeURIComponent(code)}` : ''}#adhkar/${k}`;
+        const text = isEn() ? `${c.titleEn} with a counter 🌱\nTap to begin:\n${url}` : `${c.title} مع عدّاد 🌱\nاضغط وابدأ:\n${url}`;
+        const href = `https://wa.me/?text=${encodeURIComponent(text)}`, w = window.open(href, '_blank');
+        if (w) w.opener = null; else location.href = href;
+      });
+    }
     // A swipe is not a tap. In Arabic the next dhikr comes from the left, in English from the right.
     if (sx != null && Math.abs(e.clientX - sx) > 60 && Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy)) {
       const d = e.clientX - sx > 0 ? 1 : -1; sx = null; return move(isEn() ? -d : d);

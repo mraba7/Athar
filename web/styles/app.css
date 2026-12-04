@@ -719,3 +719,8 @@ body.fx-open { overflow: hidden; }
 .rem-opt i { font-style: normal; color: var(--muted); font-size: .85rem; }
 .rem-at { margin-inline-start: auto; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-height: 40px; padding: 0 10px; }
 .rem-note { margin: -6px 0 12px; }
+/* the adhkar sit under the seed of the moment, one compact row */
+.adh-strip { margin-top: 4px; gap: 6px; }
+.adh-b { min-height: 50px; padding: 6px 4px; font-size: .86rem; }
+.adh-b i { font-size: .7rem; }
+.dn-share .send { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
