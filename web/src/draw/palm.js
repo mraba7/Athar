@@ -1,5 +1,5 @@
 // A date palm: every seed sent is a bunch, every person a date. Green = opened, yellow = acted, brown = passed on.
-// Options for every drawing: o = {t: animation time (0 = still), k: growth 0..1 of o.fresh, fresh, sel, seeds}.
+// Options for every drawing: o = {t: animation time (0 = still), k: growth 0..1 of the people in the Set o.fresh, fresh, sel, seeds}.
 import { TAU, tokens, prep, fit, ring, groups, qpt } from './common.js';
 
 function frond(g, X, Y, top, a, len, sw, col, rib, sc){
@@ -53,7 +53,7 @@ export function drawPalm(cv, people, o) {
     for (let j = 0; j < rows[fan - 1]; j++) { g.beginPath(); g.moveTo(X(ax), Y(cy0 - .14)); g.lineTo(X(ax + (j - (rows[fan - 1] - 1) / 2) * dxu), Y(cy0 + (fan - 1) * dyu)); g.stroke(); }
     let n = 0;
     rows.forEach((c, r) => { for (let j = 0; j < c; j++, n++) {
-      const pi = ids[n], st = people[pi].stage, kk = (pi === o.fresh ? k : 1) * (st === 'bud' ? .8 : 1), x = X(ax + (j - (c - 1) / 2) * dxu), y = Y(cy0 + r * dyu), rx = sc * .05 * kk, ry = sc * .066 * kk;
+      const pi = ids[n], st = people[pi].stage, kk = (o.fresh?.has(pi) ? k : 1) * (st === 'bud' ? .8 : 1), x = X(ax + (j - (c - 1) / 2) * dxu), y = Y(cy0 + r * dyu), rx = sc * .05 * kk, ry = sc * .066 * kk;
       if (rx <= 0) continue;
       g.fillStyle = st === 'bud' ? C['leaf-2'] : st === 'leaf' ? C.gold : (n % 3 ? C.date : C['date-2']);
       g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();

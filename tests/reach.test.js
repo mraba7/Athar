@@ -77,3 +77,15 @@ test('a new leaf is announced once, never what the page already showed, at most 
   await t.as(a, 'select public.seen_leaves(2)');
   assert.equal((await t.as(null, 'select * from public.due_pushes()')).length, 0, 'already seen on the page');
 });
+
+test('the trial number: people who acted per sender, for the owner only', async () => {
+  const t = await freshDb(), a = await t.person(), b = await t.person(), c = await t.person();
+  const ca = (await t.as(a, 'select public.my_code() as c'))[0].c;
+  for (const u of [b, c]) { await t.as(u, 'select public.open_seed($1, 2)', [ca]); }
+  await t.as(b, 'select public.mark_seed(2, 1)');
+  const m = (await t.as(null, 'select public.launch_metrics() as m'))[0].m;
+  assert.deepEqual([m.senders, m.opened, m.acted, Number(m.spread)], [1, 2, 1, 1]);
+  await t.db.query('set role authenticated');
+  await assert.rejects(t.db.query('select public.launch_metrics()'));
+  await t.db.query('reset role');
+});

@@ -3,3 +3,7 @@
 // Left empty, the site works without a server: links carry no code and the tree stays empty.
 export const SUPABASE_URL = '';
 export const SUPABASE_KEY = '';
+// Public VAPID key for reminders and "a new leaf grew" notifications (its private half lives
+// only in the push function's secrets). Empty = no notifications; pledges are asked about on
+// the next visit instead.
+export const PUSH_KEY = '';

@@ -16,9 +16,21 @@ export function toPeople(rows, seedCount) {
     if (r.seed < 1 || r.seed > seedCount) return;
     if (r.via != null && !index.has(r.via)) return;
     index.set(r.id, people.length);
-    people.push({ name: r.name || '', city: r.city || '', via: r.via == null ? -1 : index.get(r.via), ring: r.ring, seed: r.seed - 1, stage: STAGES[r.stage] ?? 'bud' });
+    people.push({ key: r.id, name: r.name || '', city: r.city || '', via: r.via == null ? -1 : index.get(r.via), ring: r.ring, seed: r.seed - 1, stage: STAGES[r.stage] ?? 'bud' });
   });
   return people;
+}
+
+/**
+ * The people the tree page shows: someone who only opened a seed (a bud) stays out of sight
+ * unless it went on from them, so nobody is shown as "opened it and did nothing". Indices in
+ * `via` are renumbered to the shorter list.
+ */
+export function visiblePeople(people) {
+  const keep = people.map((p, i) => p.stage !== 'bud' || people.some(c => c.via === i));
+  const at = new Map(); const out = [];
+  people.forEach((p, i) => { if (keep[i]) { at.set(i, out.length); out.push({ ...p, via: p.via < 0 ? -1 : at.get(p.via) ?? -1 }); } });
+  return out;
 }
 
 /**

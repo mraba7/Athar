@@ -28,6 +28,24 @@ export function waText(seed, link) {
 
 export const waHref = (seed, link) => `https://wa.me/?text=${encodeURIComponent(waText(seed, link))}`;
 
+// Greeting cards: in these Hijri days, a seed of the season can be sent as a greeting.
+// [season of the seed, Hijri month, first day, last day, greeting]
+const GREETS = [
+  ['رمضان', 9, 1, 30, 'رمضان مبارك'],
+  ['شوال', 10, 1, 7, 'عيدكم مبارك'],
+  ['٩ ذي الحجة', 12, 1, 9, 'يوم عرفة'],
+  ['١٠ محرم', 1, 1, 10, 'يوم عاشوراء'],
+];
+
+/** The greeting this seed carries today ({m, d} Hijri), or ''. */
+export function greetFor(seed, hijri) {
+  const g = hijri && GREETS.find(x => x[0] === seed.season && hijri.m === x[1] && hijri.d >= x[2] && hijri.d <= x[3]);
+  return g ? g[4] : '';
+}
+
+/** The greeting card: the greeting as its heading, then the seed's whole text. */
+export const greetCard = (seed, greet) => ({ label: greet, greet: true, text: seed.text, bsm: '', q: isQ(seed), foot: isQ(seed) ? ayahRef(seed) : seed.src });
+
 /**
  * Story images (9:16) for a seed: the seed itself, then its verses if it has any.
  * Verse cards carry `items` so the view can mark each verse number; no verse is ever split.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBackend, toPeople } from '../web/src/backend.js';
+import { createBackend, toPeople, visiblePeople } from '../web/src/backend.js';
 import { createStore } from '../web/src/store.js';
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
@@ -66,7 +66,7 @@ test('my tree comes back as the people list and is kept for the next visit', asy
   const store = createStore(memory()); store.setCode('abcdef');
   const { be } = make(fakeClient({ session: {}, answers: { my_tree: rows } }), store);
   const people = await be.tree(42);
-  assert.deepEqual(people, [{ name: 'نورة', city: '', via: -1, ring: 1, seed: 2, stage: 'leaf' }, { name: '', city: '', via: 0, ring: 2, seed: 2, stage: 'bud' }]);
+  assert.deepEqual(people, [{ key: 1, name: 'نورة', city: '', via: -1, ring: 1, seed: 2, stage: 'leaf' }, { key: 2, name: '', city: '', via: 0, ring: 2, seed: 2, stage: 'bud' }]);
   assert.deepEqual(store.people(), people);
 });
 
@@ -113,8 +113,8 @@ test('people: parents come first, strangers to the library and orphans are left 
     { id: 13, seed: 2, via: 777, ring: 3, stage: 0, name: 'يتيم' },
   ];
   assert.deepEqual(toPeople(rows, 42), [
-    { name: 'أ', city: '', via: -1, ring: 1, seed: 1, stage: 'fruit' },
-    { name: 'ب', city: 'جدة', via: 0, ring: 2, seed: 1, stage: 'fruit' },
+    { key: 4, name: 'أ', city: '', via: -1, ring: 1, seed: 1, stage: 'fruit' },
+    { key: 9, name: 'ب', city: 'جدة', via: 0, ring: 2, seed: 1, stage: 'fruit' },
   ]);
 });
 
@@ -125,4 +125,12 @@ test('how far a seed went is asked without signing in', async () => {
   assert.equal(r.acted, 3);
   assert.equal(r.seed, 7);
   assert.ok(!fake.calls.includes('sign-in'));
+});
+
+test('the tree hides people who only opened a seed, unless it went on from them', () => {
+  const P = [
+    { key: 1, stage: 'leaf', via: -1 }, { key: 2, stage: 'bud', via: -1 },
+    { key: 3, stage: 'bud', via: 0 }, { key: 4, stage: 'leaf', via: 2 }, { key: 5, stage: 'fruit', via: 0 },
+  ];
+  assert.deepEqual(visiblePeople(P).map(p => [p.key, p.via]), [[1, -1], [3, 0], [4, 1], [5, 0]]);
 });

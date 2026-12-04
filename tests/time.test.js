@@ -50,3 +50,13 @@ test('badges', () => {
   assert.equal(timeBadge(seeds.find(s => s.title === 'مئة تسبيحة صباحاً ومساءً')), 'الصباح والمساء');
   assert.equal(slotLabel('sleep'), 'وقت النوم');
 });
+
+import { reminderChoices } from '../web/src/time.js';
+test('reminders: in an hour, then after the prayers still ahead today', () => {
+  const now = new Date(2026, 11, 4, 13, 0), at = (h, m) => new Date(2026, 11, 4, h, m);
+  const T = { dhuhr: at(12, 11), asr: at(15, 12), maghrib: at(17, 32), isha: at(19, 2) };
+  const c = reminderChoices(now, T, { dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' });
+  assert.deepEqual(c.map(x => x.label), ['بعد ساعة', 'بعد العصر', 'بعد المغرب']);
+  assert.equal(c[1].at.getHours() * 60 + c[1].at.getMinutes(), 15 * 60 + 32);
+  assert.equal(reminderChoices(new Date(2026, 11, 4, 20, 30), null, {}).length, 2);
+});

@@ -8,6 +8,23 @@ export const SLOT_LABELS = {
 export const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 export const isQ = seed => seed.cat === 'آية';
+
+// Surah numbers of the surahs the library reads from (for recitation audio).
+const SURA_NO = { 'البقرة': 2, 'الرعد': 13, 'الزمر': 39, 'الإخلاص': 112 };
+
+/**
+ * The verses a seed asks to read, as [{ sura, n, text }], or [] when it has none: the verses
+ * block of a hadith seed, or the ayah itself for a Quran seed.
+ */
+export function readVerses(seed) {
+  if (seed.verses) return seed.verses.items.map(v => ({ sura: SURA_NO[seed.verses.sura] ?? 0, n: v.n, text: v.text }));
+  if (isQ(seed) && seed.act.t === 'read') return [{ sura: Number(seed.ref.slice(1).split(':')[0]), n: seed.ayah, text: seed.text }];
+  return [];
+}
+
+/** A dua said once (no counter): it is held while it is said, about this many seconds. */
+export const holdSeconds = seed => Math.min(25, Math.max(3, Math.round(norm(seed.text).replace(/[^\u0621-\u064A]/g, '').length * 0.1)));
+export const heldOnce = seed => seed.act.t === 'say' && !counted(seed);
 export const srcLabel = seed => (seed.lafz ? `${seed.src}، ${seed.lafz}` : seed.src);
 export const ayahRef = seed => `[${seed.sura}: ${ar(seed.ayah)}]`;
 

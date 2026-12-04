@@ -19,7 +19,9 @@ async function session(uid) {
   return { access_token: access, token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: refresh, user };
 }
 
-const ARGS = { my_code: [], my_tree: [], set_name: ['p_name'], open_seed: ['p_code', 'p_seed'], mark_seed: ['p_seed', 'p_stage'] };
+const ARGS = { my_code: [], my_tree: [], set_name: ['p_name'], open_seed: ['p_code', 'p_seed'], mark_seed: ['p_seed', 'p_stage'],
+  set_place: ['p_cc', 'p_city'], log_act: ['p_seed', 'p_kind'], seed_reach: ['p_seed'], save_push: ['p_endpoint', 'p_p256dh', 'p_auth'],
+  drop_push: [], remind: ['p_seed', 'p_at'], seen_leaves: ['p_n'] };
 const plain = v => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? Number(x) : x)));
 
 createServer(async (req, res) => {

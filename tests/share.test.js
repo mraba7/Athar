@@ -60,3 +60,16 @@ test('once my share code is known, every link I send carries it', () => {
   } finally { setShareCode(''); }
   assert.match(linkOf(6), /\/s\/07\/$/);
 });
+
+import { greetFor, greetCard } from '../web/src/share.js';
+test('a season seed carries its greeting only in its days', async () => {
+  const seeds = (await import('node:fs')).readFileSync(new URL('../web/data/seeds.json', import.meta.url), 'utf8');
+  const S = JSON.parse(seeds), ramadan = S.find(s => s.season === 'رمضان'), shawwal = S.find(s => s.season === 'شوال');
+  assert.equal(greetFor(ramadan, { m: 9, d: 14 }), 'رمضان مبارك');
+  assert.equal(greetFor(ramadan, { m: 10, d: 1 }), '');
+  assert.equal(greetFor(shawwal, { m: 10, d: 1 }), 'عيدكم مبارك');
+  assert.equal(greetFor(S[0], { m: 9, d: 1 }), '');
+  assert.equal(greetFor(ramadan, null), '');
+  const c = greetCard(ramadan, 'رمضان مبارك');
+  assert.deepEqual([c.label, c.greet, c.text], ['رمضان مبارك', true, ramadan.text]);
+});

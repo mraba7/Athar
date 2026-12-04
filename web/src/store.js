@@ -90,9 +90,9 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     reciter: () => { const r = read(K.reciter); return RECITERS.includes(r) ? r : 'maher'; },
     setReciter(r) { if (RECITERS.includes(r)) write(K.reciter, r); },
 
-    /** Leaves already shown growing, so each new one grows once. */
-    shown: () => Math.max(0, Number(read(K.shown)) || 0),
-    setShown(n) { write(K.shown, String(n)); },
+    /** Keys of the leaves already shown growing, so each new one grows once. */
+    seenLeaves: () => { const k = readJson(K.shown, []); return Array.isArray(k) ? k : []; },
+    setSeenLeaves(keys) { write(K.shown, JSON.stringify(keys.slice(-3000))); },
 
     /** Whether this phone asked for notifications ('' never, 'on', 'off'). */
     push: () => read(K.push) || '',

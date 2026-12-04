@@ -1,5 +1,5 @@
 // Wheat ears: every seed sent is an ear, every person a grain. Green = opened, gold = acted, brown = passed on.
-// Options for every drawing: o = {t: animation time (0 = still), k: growth 0..1 of o.fresh, fresh, sel, seeds}.
+// Options for every drawing: o = {t: animation time (0 = still), k: growth 0..1 of the people in the Set o.fresh, fresh, sel, seeds}.
 // o.count(n) returns the label under an ear, e.g. '٣ حبات'.
 import { TAU, tokens, prep, fit, ring, groups } from './common.js';
 
@@ -22,7 +22,7 @@ export function drawWheat(cv, people, o) {
     g.quadraticCurveTo(X(b0x + nx * sd0 * .3 + dx * .22), Y(b0y + ny * sd0 * .3 + dy * .22), X(b0x + nx * sd0 * .46 + dx * .6), Y(b0y + ny * sd0 * .46 + dy * .6));
     g.quadraticCurveTo(X(b0x + nx * sd0 * .14 + dx * .36), Y(b0y + ny * sd0 * .14 + dy * .36), X(b0x), Y(b0y)); g.fill();
     ids.forEach((pi, j) => {
-      const row = Math.floor(j / 2), sd = j % 2 ? 1 : -1, d = stem + row * step, st = people[pi].stage, gL = sc * gl * (st === 'bud' ? .78 : 1) * (pi === o.fresh ? k : 1);
+      const row = Math.floor(j / 2), sd = j % 2 ? 1 : -1, d = stem + row * step, st = people[pi].stage, gL = sc * gl * (st === 'bud' ? .78 : 1) * (o.fresh?.has(pi) ? k : 1);
       if (gL <= 0) return;
       const px = bx + dx * d + nx * sd * .04, py = dy * d + ny * sd * .04, a = tilt - Math.PI / 2 + sd * .42;
       const col = st === 'bud' ? C['leaf-2'] : st === 'fruit' ? C['date-2'] : C.grain;

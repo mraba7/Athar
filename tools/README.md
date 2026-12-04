@@ -34,6 +34,21 @@ python3 -I tools/build_pages.py && npm test
 `python3 tools/build_icons.py` re-renders the PNG icons from `web/icons/icon.svg` (needs Playwright).
 A new file under `web/src/` must be added to `SHELL` in `web/sw.js`; a test fails until it is.
 
+## Seed preview images
+
+`web/og/<nn>.jpg` is what WhatsApp shows above a shared link. Re-draw after any change to
+`seeds.json` (needs Playwright and the network for Google Fonts), then rebuild the pages:
+
+```
+python3 -I tools/build_og.py && python3 -I tools/build_pages.py && npm test
+```
+
+## Word meanings
+
+`web/data/meanings.json`: `{ "<seed ref>": [{ "w": word exactly as in the text, "m": meaning,
+"src": the named commentary } ] }`. Copy the word from `seeds.json` (diacritics included); a
+test fails if it is not in the text or has no source.
+
 ## Before launch
 
 - Set the real domain in `web/src/share.js` (`SITE`), then rebuild the share pages.
