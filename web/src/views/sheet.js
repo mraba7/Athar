@@ -1,0 +1,376 @@
+// The bottom sheet: a seed's details, acting on it (counter, verses, pledge), and sending it.
+import { ar, pad, esc } from '../util.js';
+import { tr, isEn } from '../i18n.js';
+import { isQ, srcLabel, ayahRef, actLabel, counted, phraseAt, timeBadge, readVerses, heldOnce, holdSeconds } from '../seeds.js';
+import { linkOf, waHref, storyCards, shareLink, greetFor, greetCard } from '../share.js';
+import { hijriParts, reminderChoices, ctxAt } from '../time.js';
+import { prayerTimes, prayerSlot, PRAYER_NAMES } from '../prayer.js';
+import { SA_CITIES, cityLabel } from '../place.js';
+import { canPush, enablePush } from '../push.js';
+import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
+import { canRecord, voiceHtml, wireVoice } from './voice.js';
+import { shareImage } from '../storyimage.js';
+import { storyBlob, storyFonts } from '../draw/story.js';
+import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, copyText, sourceLine } from './parts.js';
+
+const $ = id => document.getElementById(id);
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SAVED = tr('حُفظت الصورة في جهازك. إن لم تجدها، اضغط مطوّلاً على الصورة واختر الحفظ.', 'The image is saved on your device. If you can’t find it, long-press the image and choose save.');
+
+let deps, onChange = () => {};
+let cur = 0, cnt = 0, lastFocus = null;
+const senders = new Map();           // seed index → name of whoever sent it to me ('' = unnamed)
+let stories = [], storyRun = 0;      // finished story images of the open seed, and which render is current
+let cleanup = null;                  // stops whatever the current step started (audio, microphone, timers)
+let withGreet = false;               // the story strip opens with the season's greeting card
+let choices = [], picked = 0;        // reminder times offered for a pledge, and the one chosen
+let review = [], qi = 0, rightN = 0; // seeds in this review, the current question, right answers
+
+const head = label => `<header><span>${label}</span><button type="button" class="x" data-act="close" aria-label="${tr('إغلاق', 'Close')}">×</button></header>`;
+const wa = (i, label) => `<a class="btn" data-wa="${i}" href="${waHref(deps.seeds[i], linkOf(i))}" target="_blank" rel="noopener">${label}</a>`;
+
+
+const storyHtml = c => `<figure class="story"><img alt="${esc(`${c.label}. ${c.text} ${c.foot}`)}" hidden></figure>`;
+
+function view(step) {
+  const s = deps.seeds[cur], c = catOf(s.cat), a = s.act;
+  switch (step) {
+    case 'intro': return head(tr('أهلاً بك', 'Welcome')) + `<div class="body">
+      <h3 id="sheet-title">${tr('سلسلة الأثر في ثلاث خطوات', 'Athar Chain in three steps')}</h3>
+      <ol class="intro">
+        <li><div><b>${tr('بذرة تناسب وقتك', 'A seed for your moment')}</b><span>${tr('ذكر أو دعاء أو سنة من القرآن والصحيحين، بحسب ساعتك ويومك: الصباح، قبل النوم، الاثنين، الجمعة.', 'A dhikr, dua or sunnah from the Quran and the two Sahihs, chosen by your hour and day: morning, bedtime, Monday, Friday.')}</span></div></li>
+        <li><div><b>${tr('اعمل بها ثم أرسلها', 'Act on it, then send it')}</b><span>${tr('قلها الآن بضغطة مع كل مرة، ثم أرسلها لمن تحب.', 'Say it now, tapping each time, then send it to someone you love.')}</span></div></li>
+        <li><div><b>${tr('شجرتك تكبر', 'Your tree grows')}</b><span>${tr('من فتحها برعم، ومن عمل بها ورقة، ومن علّمها لغيره ثمرة.', 'Whoever opens it is a bud, whoever acts on it a leaf, whoever passes it on a fruit.')}</span></div></li>
+      </ol>
+      <div class="actions"><button type="button" class="btn" data-act="close">${tr('ابدأ', 'Start')}</button></div></div>`;
+
+    case 'detail': return head(`${tr('بذرة', 'Seed')} ${pad(cur + 1)} · <span class="cat" style="--c:var(${c.c})">${c.one}</span>${timeBadge(s) ? ' · ' + esc(timeBadge(s)) : ''}`) + `<div class="body">
+      <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
+      <div class="verified">${ICON_CHECK}<div><b>${isQ(s) ? tr(`القرآن الكريم، سورة ${esc(s.sura)} آية ${ar(s.ayah)}`, `The Quran, Surah ${esc(s.sura)}, verse ${s.ayah}`) : tr('صحيح: ', 'Sahih: ') + esc(srcLabel(s))}</b><span>${isQ(s) ? tr('بنص مصحف المدينة (مجمع الملك فهد).', 'Arabic text of the King Fahd Complex Mushaf.') : tr('النص منقول حرفياً من مصدره.', 'The Arabic is copied word for word from its source.')}</span></div></div>
+      <div class="hint"><b>${tr('العمل', 'To do')}</b>${esc(s.hint)}</div>
+      ${senders.has(cur) ? `<p class="from">${senders.get(cur) ? `${tr('وصلتك هذه البذرة من', 'This seed reached you from')} <b>${esc(senders.get(cur))}</b>.` : tr('وصلتك هذه البذرة ممن أحبّ لك الخير.', 'This seed reached you from someone who wishes you good.')} ${tr('إذا عملت بها كُتبت له ورقة في شجرته.', 'If you act on it, a leaf grows on their tree.')}</p>` : ''}
+      <div class="actions"><button type="button" class="btn" data-act="start">${actLabel(s)}</button></div>
+      ${sendRow(deps.seeds, cur, deps.canVoice)}
+      <div class="row-links"><button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird')}</button>
+      <button type="button" class="linkish" data-act="copy-text">${tr('نسخ النص', 'Copy text')}</button></div>
+      <p class="tiny center" id="wird-msg" role="status"></p></div>`;
+
+    case 'act':
+      if (a.t === 'do') {
+        const remind = canPush(deps.backend) && deps.store.push() !== 'off';
+        if (remind) { choices = reminderChoices(deps.now(), ctxAt(deps.now(), deps.place, prayerTimes, prayerSlot).T, PRAYER_NAMES); picked = Math.min(1, choices.length - 1); }
+        return head(tr('اعمل بها', 'Act on it')) + `<div class="body">
+        <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s, true)}
+        <div class="hint"><b>${tr('العمل', 'To do')}</b>${esc(s.hint)}</div>
+        ${remind ? `<div class="when-pick"><span class="sec-l">${tr('متى نذكّرك؟', 'When should we remind you?')}</span><div class="chips" id="when-chips">${choices.map((c, k) => `<button type="button" class="chip" data-act="when" data-k="${k}" aria-pressed="${k === picked}">${c.label}</button>`).join('')}</div></div>
+        <div class="actions"><button type="button" class="btn" data-act="pledge-remind">${tr('سأعمل بها، ذكّرني', "I'll do it, remind me")}</button></div>
+        <button type="button" class="linkish" data-act="pledge" style="align-self:center">${tr('سأعمل بها بلا تذكير', "I'll do it, no reminder")}</button>`
+          : `<div class="actions"><button type="button" class="btn" data-act="pledge">${tr('سأعمل بها اليوم', "I'll act on it today")}</button></div>`}</div>`;
+      }
+      if (counted(s)) {
+        const fixed = a.n > 1;
+        return head(tr('اعمل بها الآن', 'Act on it now')) + `<div class="body">
+        <h3 id="sheet-title">${esc(s.title)}</h3>
+        <p class="phrase" id="phrase">${esc(phraseAt(a, 0))}</p>
+        <button type="button" class="tapper ${fixed ? '' : 'free'}" id="tapper" data-act="tap" style="--p:0" aria-label="${tr('اضغط مع كل مرة', 'Tap each time')}"><span><b id="cnt">${ar(0)}</b><i>${fixed ? `${tr('من', 'of')} ${ar(a.n)} · ` : ''}${tr('اضغط مع كل مرة', 'tap each time')}</i></span></button>
+        <div class="tap-row">${fixed ? `<button type="button" class="linkish" data-act="finish">${tr('أتممتها بدون عدّ', 'Done without counting')}</button>` : `<button type="button" class="btn" data-act="finish">${tr('تم', 'Done')}</button>`}<button type="button" class="linkish" data-act="tap-reset">${tr('تصفير', 'Reset')}</button></div>
+        ${textBlock(s, true)}</div>`;
+      }
+      if (readVerses(s).length) {
+        const vs = readVerses(s), v = s.verses, ns = vs.map(x => x.n);
+        const heading = isEn() ? `Surah ${s.sura} · ${v ? (v.basmala ? 'the whole surah' : `verses ${ns[0]}–${ns.at(-1)}`) : `verse ${s.ayah}`}`
+          : v ? `سورة ${v.sura} · ${v.basmala ? 'السورة كاملة' : ns.length === 2 ? `الآيتان ${ar(ns[0])} و${ar(ns[1])}` : `الآيات ${ar(ns[0])}–${ar(ns.at(-1))}`}` : `سورة ${s.sura} · الآية ${ar(s.ayah)}`;
+        return head(tr('اقرأها الآن', 'Read it now')) + `<div class="body">
+        <h3 id="sheet-title">${esc(s.title)}</h3>${v?.basmala ? `<p class="matn q bsm center">${esc(v.basmala)}</p>` : ''}${versesHtml(vs, deps.store.reciter(), heading)}
+        ${v ? `<p class="sec-l">${tr('الحديث', 'The hadith')}</p>${textBlock(s, true)}` : `<p class="nar center">${sourceLine(s)}</p>`}</div>`;
+      }
+      if (heldOnce(s)) return head(tr('قلها الآن', 'Say it now')) + `<div class="body">
+        <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}${holdHtml(holdSeconds(s))}</div>`;
+      return head(tr('اعمل بها الآن', 'Act on it now')) + `<div class="body">
+        <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
+        <div class="actions"><button type="button" class="btn" data-act="finish">${a.t === 'read' ? tr('قرأتها', 'I read it') : tr('قلتها', 'I said it')}</button></div></div>`;
+
+    case 'pledged': return head(tr('نويت', 'Intention made')) + `<div class="body"><div class="done">${ICON_SPROUT}
+      <h3 id="sheet-title">${tr('وفّقك الله', 'May Allah help you')}</h3>
+      <p>${tr('غداً، عند أول فتحة للموقع، نسألك سؤالاً واحداً: هل عملت بها؟', 'Tomorrow, the first time you open the site, we ask you one question: did you do it?')}</p></div>
+      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
+
+    case 'reminded': return head(tr('نويت', 'Intention made')) + `<div class="body"><div class="done">${ICON_SPROUT}
+      <h3 id="sheet-title">${tr('وفّقك الله', 'May Allah help you')}</h3>
+      <p>${isEn() ? `We'll remind you ${esc((choices[picked]?.label ?? '').toLowerCase())} with a notification; answer right from it: “Yes” or “Not yet”.` : `نذكّرك ${esc(choices[picked]?.label ?? '')} بإشعار، وتجاوب منه مباشرة: «نعم» أو «ليس بعد».`}</p></div>
+      <p class="note">${tr('صار لك برعم في شجرتك، ويصير ورقة إذا أجبت «نعم».', 'A bud is now on your tree; it becomes a leaf when you answer “Yes”.')}</p>
+      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
+
+    case 'city': return head(tr('مدينتك', 'Your city')) + `<div class="body">
+      <h3 id="sheet-title">${tr('اختر مدينتك', 'Choose your city')}</h3>
+      <p class="pre">${tr('تُحسب مواقيت الصلاة وبذور كل وقت على مدينتك. لا نأخذ موقعك من الجهاز.', 'Prayer times and the seeds for each time follow your city. We never read your location from the device.')}</p>
+      <div class="chips wrap">${SA_CITIES.map(c => `<button type="button" class="chip" data-act="pick-city" data-name="${esc(c[0])}" aria-pressed="${deps.place?.city === c[0]}">${esc(cityLabel(c[0]))}</button>`).join('')}</div></div>`;
+
+    case 'voice': return head(tr('أرسلها صوتية', 'Send as voice')) + `<div class="body">
+      <h3 id="sheet-title">${esc(s.title)}</h3>${voiceHtml(s)}
+      <p class="tiny">${tr('يصل في الواتساب مقطعاً صوتياً ومعه رابط البذرة. التسجيل يبقى في جوالك، لا يُرفع إلى الموقع.', 'It arrives on WhatsApp as a voice clip with the seed link. The recording stays on your phone; it is never uploaded.')}</p></div>`;
+
+    case 'review': return reviewView();
+
+    case 'ask': return head(tr('سؤال واحد', 'One question')) + `<div class="body">
+      <h3 id="sheet-title">${isEn() ? `Did you do “${esc(s.title)}”?` : `هل عملت بـ«${esc(s.title)}»؟`}</h3>
+      <p class="pre">${tr('نويتها في زيارتك السابقة.', 'You intended it on your last visit.')}</p>
+      <div class="ask"><button type="button" class="btn" data-act="did">${tr('نعم، الحمد لله', 'Yes, alhamdulillah')}</button><button type="button" class="btn ghost" data-act="didnt">${tr('ليس بعد', 'Not yet')}</button></div></div>`;
+
+    case 'notyet': return head(tr('لا بأس', 'No problem')) + `<div class="body">
+      <h3 id="sheet-title">${tr('البذرة باقية متى أردت', 'The seed is here whenever you want')}</h3>
+      <p class="pre">${tr('لا عدّاد ينقطع ولا شيء يفوتك.', 'No streak to break, nothing to miss.')}</p>
+      <div class="actions"><button type="button" class="btn ghost" data-act="close">${tr('إغلاق', 'Close')}</button></div></div>`;
+
+    case 'medone': return head(tr('تمّ', 'Done')) + `<div class="body"><div class="done">${ICON_DONE}
+      <h3 id="sheet-title">${tr('تقبّل الله منك', 'May Allah accept it from you')}</h3>
+      <p>${tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
+      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
+
+    case 'share': return head(`${tr('إرسال بذرة', 'Send seed')} ${pad(cur + 1)}`) + `<div class="body">
+      <h3 id="sheet-title">${tr('هكذا تصل بذرتك', 'How your seed arrives')}</h3>
+      <div class="card-prev"><h4>${esc(s.title)}</h4>${matn(s)}
+        <div class="base"><span class="mark">${ICON_MARK}${tr('سلسلة الأثر', 'Athar Chain')}</span>${stamp(s)}</div></div>
+      <p class="tiny">${tr('يصل النص كاملاً داخل المحادثة مع الرابط.', 'The full text arrives in the chat, with the link.')}</p>
+      <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}<button type="button" class="btn ghost" data-act="story">${tr('صورة للستوري', 'Story image')}</button></div>
+      ${greetFor(s, hijriParts(deps.now())) ? `<button type="button" class="btn season" data-act="season">${tr('بطاقة', 'Card:')} «${esc(greetFor(s, hijriParts(deps.now())))}»</button>` : ''}
+      <div class="linkbox"><code id="link">${esc(linkOf(cur))}</code><button type="button" class="btn small ghost" data-act="copy-link">${tr('نسخ الرابط', 'Copy link')}</button></div></div>`;
+
+    case 'story': {
+      const cards = storyCardsNow(s);
+      return head(tr('صورة للستوري', 'Story image')) + `<div class="body">
+      <h3 id="sheet-title">${cards.length > 1 ? tr(`${ar(cards.length)} صور للستوري`, `${cards.length} story images`) : tr('صورة للستوري', 'Story image')}</h3>
+      <div class="stories" id="stories">${cards.map(storyHtml).join('')}</div>
+      ${cards.length > 1 ? `<div class="actions"><button type="button" class="btn ghost small" data-act="st-prev">${tr('السابقة', 'Previous')}</button><button type="button" class="btn ghost small" data-act="st-next">${tr('التالية', 'Next')}</button></div>` : ''}
+      <div class="actions"><button type="button" class="btn" data-act="st-send">${tr('أرسل الصورة', 'Send image')}</button><button type="button" class="btn ghost" data-act="st-save">${tr('حفظ الصورة', 'Save image')}</button></div>
+      <p class="st-msg" id="st-msg" role="status"></p>
+      <p class="tiny">${tr('الرابط مكتوب على الصورة، وكل آية تظهر كاملة في صورتها.', 'The link is written on the image, and every verse appears in full on its own image.')} <button type="button" class="linkish" data-act="st-share">${tr('شارك الرابط وحده', 'Share the link only')}</button></p></div>`;
+    }
+  }
+  return '';
+}
+
+/** The story strip of the open seed, led by the season's greeting card when it was asked for. */
+function storyCardsNow(seed) {
+  const greet = withGreet && greetFor(seed, hijriParts(deps.now()));
+  return greet ? [greetCard(seed, greet), ...storyCards(seed)] : storyCards(seed);
+}
+
+/** One review question: the seed's own quiz from the library, then its full text. */
+function reviewView() {
+  if (qi >= review.length) {
+    return head(tr('تمّت المراجعة', 'Review done')) + `<div class="body center"><div class="done">${ICON_DONE}
+      <h3 id="sheet-title">${tr(`ثبّتّ ${ar(rightN)} من ${ar(review.length)}`, `You got ${rightN} of ${review.length}`)}</h3>
+      <p>${tr('نعيد عليك ما أخطأت فيه بعد ثلاثة أيام، وما أصبت فيه بعد أسبوعين.', 'We ask again what you missed in three days, and what you got right in two weeks.')}</p></div>
+      <div class="actions"><button type="button" class="btn" data-act="close">${tr('تمام', 'OK')}</button></div></div>`;
+  }
+  const s = deps.seeds[review[qi]];
+  return head(tr(`مراجعة ${ar(qi + 1)} من ${ar(review.length)}`, `Review ${qi + 1} of ${review.length}`)) + `<div class="body">
+    <div class="dots" aria-hidden="true">${review.map((_, k) => `<i class="${k < qi ? 'd' : ''}"></i>`).join('')}</div>
+    <p class="pre">${esc(s.title)}</p><h3 id="sheet-title">${esc(s.q)}</h3>
+    <div class="q-opts" id="q-opts">${s.opts.map((o, k) => `<button type="button" data-act="answer" data-k="${k}">${esc(o)}</button>`).join('')}</div>
+    <div id="q-after" hidden>${textBlock(s, true)}<div class="actions"><button type="button" class="btn" data-act="q-next">${qi + 1 < review.length ? tr('التالية', 'Next') : tr('النتيجة', 'Result')}</button></div></div></div>`;
+}
+
+/** Start a review of the seeds due today (at most three). */
+export function openReview() {
+  review = deps.store.dueReviews().filter(i => deps.seeds[i]?.q).slice(0, 3); qi = 0; rightN = 0;
+  if (review.length) openSheet(null, 'review');
+}
+
+function clearStories() {
+  storyRun++;
+  stories.forEach(x => x && URL.revokeObjectURL(x.url));
+  stories = [];
+}
+
+/** Draw every card of the open seed as an image and put it in its frame. */
+async function paintStories() {
+  clearStories();
+  const run = storyRun, cards = storyCardsNow(deps.seeds[cur]), link = linkOf(cur);
+  await storyFonts(cards.map(c => `${c.label} ${c.bsm} ${c.text} ${c.foot}`).join(' ') + ' سلسلة الأثر ﴿٠١٢٣٤٥٦٧٨٩﴾');
+  for (const [k, card] of cards.entries()) {
+    const made = await storyBlob(card, link);
+    const img = $('stories')?.children[k]?.querySelector('img');
+    if (run !== storyRun || !img || !made.blob) return;
+    stories[k] = { blob: made.blob, url: URL.createObjectURL(made.blob) };
+    img.src = stories[k].url; img.hidden = false; img.dataset.fits = made.fits;
+  }
+}
+
+/** Index of the card nearest the middle of the strip (the person may have swiped). */
+function storyNow() {
+  const box = $('stories').getBoundingClientRect(), mid = box.left + box.width / 2;
+  let best = 0, near = Infinity;
+  [...$('stories').children].forEach((el, k) => {
+    const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid);
+    if (d < near) { near = d; best = k; }
+  });
+  return best;
+}
+
+function saveFile(file, url) {
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.append(a); a.click(); a.remove();
+}
+
+function show(step) {
+  cleanup?.(); cleanup = null;
+  const sh = $('sheet'); sh.innerHTML = view(step); sh.scrollTop = 0; sh.focus({ preventScroll: true });
+  if (step === 'story') paintStories(); else clearStories();
+  const s = deps.seeds[cur];
+  if (step === 'act' && readVerses(s).length) cleanup = wireVerses(sh, readVerses(s), deps.store, finish);
+  else if (step === 'act' && heldOnce(s) && $('hold')) cleanup = wireHold($('hold'), holdSeconds(s), finish);
+  else if (step === 'voice') cleanup = wireVoice(sh, s, sendVoice);
+}
+
+/** Hand my recording to the phone's share sheet with the link; save it where that is refused. */
+async function sendVoice(file) {
+  const s = deps.seeds[cur], text = `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')} 🌱\n${linkOf(cur)}`;
+  passed(cur);
+  const how = await shareImage(file, text, navigator, f => saveFile(f, URL.createObjectURL(f)));
+  if (how === 'saved') { copyText(linkOf(cur), document.createElement('button')); return tr('حُفظ التسجيل في جهازك ونُسخ الرابط. أرسلهما معاً.', 'The recording is saved and the link copied. Send them together.'); }
+  return how === 'shared' ? tr('وصلت، جزاك الله خيراً.', 'Sent. May Allah reward you.') : '';
+}
+
+export function openSheet(seedIndex, step) {
+  if (seedIndex != null) cur = seedIndex;
+  if (step === 'act') cnt = 0;
+  if (!$('scrim').classList.contains('on')) { lastFocus = document.activeElement; $('scrim').classList.add('on'); }
+  show(step);
+}
+
+export function closeSheet() {
+  cleanup?.(); cleanup = null; withGreet = false;
+  if ($('sheet').querySelector('.intro')) deps.store.setIntroSeen();
+  $('scrim').classList.remove('on');
+  clearStories();
+  lastFocus?.focus?.({ preventScroll: true });
+}
+
+function finish() { deps.store.markDone(cur); deps.backend.mark(cur + 1, 1); deps.backend.act(cur + 1, 1); onChange(); show('medone'); }
+
+// Sending counts as passing the seed on, for whoever sent it to me, and in the seed's reach.
+const passed = i => { deps.backend.mark(i + 1, 2); deps.backend.act(i + 1, 2); };
+
+function onClick(e) {
+  if (e.target === $('scrim')) return closeSheet();
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const s = deps.seeds[cur], act = b.dataset.act;
+  switch (act) {
+    case 'close': return closeSheet();
+    case 'start': cnt = 0; return show('act');
+    case 'tap': {
+      cnt += 1; const n = s.act.n, fixed = n > 1;
+      try { navigator.vibrate?.(12); } catch { /* not allowed here */ }
+      if (fixed && cnt >= n) return finish();
+      $('cnt').textContent = ar(cnt);
+      if (fixed) { $('tapper').style.setProperty('--p', (cnt / n * 100).toFixed(1)); $('phrase').textContent = phraseAt(s.act, cnt); }
+      return;
+    }
+    case 'tap-reset': cnt = 0; $('cnt').textContent = ar(0); $('tapper').style.setProperty('--p', 0); $('phrase').textContent = phraseAt(s.act, 0); return;
+    case 'finish': return finish();
+    case 'pledge': deps.store.pledge(cur); return show('pledged');
+    case 'did': deps.store.answerPledge(cur, true); deps.backend.mark(cur + 1, 1); deps.backend.act(cur + 1, 1); onChange(); return show('medone');
+    case 'when': picked = Number(b.dataset.k); b.parentElement.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return;
+    case 'pledge-remind': {
+      deps.store.pledge(cur);
+      b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
+      const seed = cur, at = choices[picked]?.at;
+      return void enablePush(deps.backend, deps.store)
+        .then(on => (on && at ? deps.backend.remind(seed + 1, at) : false))
+        .then(ok => show(ok ? 'reminded' : 'pledged'));
+    }
+    case 'wird': {
+      const r = deps.store.toggleWird(cur);
+      if (r === null) { $('wird-msg').textContent = tr('وِردك فيه ثلاث بذور. أزل واحدة منها أولاً.', 'Your wird has three seeds. Remove one first.'); return; }
+      b.textContent = r ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird');
+      $('wird-msg').textContent = r ? tr('أُضيفت. تجدها كل يوم في أعلى الصفحة الرئيسية.', 'Added. You will find it every day at the top of the home page.') : tr('أُزيلت من وِردك.', 'Removed from your wird.');
+      return onChange();
+    }
+    case 'pick-city': deps.setCity(b.dataset.name); return closeSheet();
+    case 'season': withGreet = true; return show('story');
+    case 'answer': {
+      const s2 = deps.seeds[review[qi]], k = Number(b.dataset.k), right = k === s2.ans, box = $('q-opts');
+      if (box.dataset.done) return;
+      box.dataset.done = '1';
+      b.classList.add(right ? 'ok' : 'no'); box.children[s2.ans].classList.add('ok');
+      deps.store.answerReview(review[qi], right); if (right) rightN++;
+      $('q-after').hidden = false; return;
+    }
+    case 'q-next': qi++; onChange(); return show('review');
+    case 'didnt': deps.store.answerPledge(cur, false); return show('notyet');
+    case 'copy-text': return copyText((s.pre ? s.pre + ' ' : '') + (isQ(s) ? `﴿${s.text}﴾ ${ayahRef(s)}` : `${s.text} — ${srcLabel(s)}`), b);
+    case 'copy-link': passed(cur); return withCode(() => copyText(linkOf(cur), b));
+    case 'st-prev': case 'st-next': {
+      const els = $('stories').children;
+      const to = Math.max(0, Math.min(els.length - 1, storyNow() + (act === 'st-next' ? 1 : -1)));
+      return els[to].scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    }
+    case 'st-send': case 'st-save': {
+      const k = storyNow(), made = stories[k], msg = $('st-msg');
+      if (!made) { msg.textContent = tr('الصورة تُجهَّز، لحظة ثم أعد الضغط.', 'The image is being prepared; tap again in a moment.'); return; }
+      const file = new File([made.blob], `athar-${String(cur + 1).padStart(2, '0')}${stories.length > 1 ? `-${k + 1}` : ''}.png`, { type: 'image/png' });
+      const save = f => saveFile(f, made.url);
+      passed(cur);
+      if (act === 'st-save') { save(file); msg.textContent = SAVED; return; }
+      return void shareImage(file, `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')}\n${linkOf(cur)}`, navigator, save)
+        .then(how => { msg.textContent = how === 'saved' ? SAVED : ''; });
+    }
+    case 'st-share': {
+      const data = { title: s.title, text: `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')}`, url: linkOf(cur) };
+      passed(cur);
+      return void shareLink(data, navigator, url => copyText(url, b, tr('نُسخ الرابط', 'Link copied')));
+    }
+    default: return show(act);          // 'share', 'story'
+  }
+}
+
+/** Someone sent me this seed (by their link): say so on its sheet. */
+export function setSender(i, name) {
+  senders.set(i, name || '');
+  if (cur === i && $('scrim').classList.contains('on') && $('sheet').querySelector('[data-act="start"]')) show('detail');
+}
+
+/** My share code just arrived: put it in the links already on screen. */
+export function refreshLinks() {
+  document.querySelectorAll('a[data-wa]').forEach(a => { a.href = waHref(deps.seeds[Number(a.dataset.wa)], linkOf(Number(a.dataset.wa))); });
+  const shown = $('link'); if (shown) shown.textContent = linkOf(cur);
+  if ($('stories') && $('scrim').classList.contains('on')) paintStories();
+}
+
+/** Run `fn` once my code is known, waiting at most 2.5 s for it (the bot check takes a moment). */
+function withCode(fn) {
+  if (!deps.backend.enabled || deps.store.code()) return fn();
+  Promise.race([deps.backend.code(), new Promise(done => setTimeout(done, 2500))]).then(() => { deps.codeReady(); fn(); });
+}
+
+// The very first send can come before the server has given my code. Wait for it briefly so
+// this link is counted too; after that first time the code is remembered and nothing waits.
+function sendByWhatsApp(e, i) {
+  passed(i);
+  if (!deps.backend.enabled || deps.store.code()) return;
+  e.preventDefault();
+  Promise.race([deps.backend.code(), new Promise(done => setTimeout(done, 2500))]).then(() => {
+    deps.codeReady();
+    const url = waHref(deps.seeds[i], linkOf(i)), win = window.open(url, '_blank');
+    if (win) win.opener = null; else location.href = url;
+  });
+}
+
+/** Wire the sheet once. `changed` is called whenever "done today" changes. */
+export function bindSheet(d, changed) {
+  deps = d; onChange = changed;
+  $('scrim').addEventListener('click', onClick);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('scrim').classList.contains('on')) closeSheet(); });
+  // The sending row lives outside the sheet too (home card), so it is handled on the document.
+  document.addEventListener('click', e => {
+    const w = e.target.closest('a[data-wa]');
+    if (w) return sendByWhatsApp(e, Number(w.dataset.wa));
+    const b = e.target.closest('[data-send]'); if (!b) return;
+    const i = Number(b.dataset.i);
+    if (b.dataset.send === 'copy') { passed(i); return withCode(() => copyText(linkOf(i), b)); }
+    openSheet(i, b.dataset.send === 'snap' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
+  });
+}
