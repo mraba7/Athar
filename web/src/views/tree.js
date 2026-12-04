@@ -22,7 +22,9 @@ const VIZ = {
   chain: { label: 'السلسلة', draw: null, words: ['شخص واحد', 'شخصان', 'أشخاص', 'شخصاً'], hint: '',
     cap: 'من علّم من: طريق البذرة منك إلى آخر من وصلته.', legend: [] },
 };
-const STAGE_TXT = { bud: 'فُتحت ولم يُعمل بها بعد', leaf: 'عُمل بها', fruit: 'عُمل بها وانتقلت إلى غيره' };
+const STAGE_TXT = { bud: 'فُتحت ولم يُعمل بها بعد', leaf: 'عُمل بها', fruit: 'انتقلت منه إلى غيره' };
+const NO_NAME = 'بدون اسم';
+const nm = p => p.name || NO_NAME;
 const GROW_MS = 700, FRAME_MS = 33;
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,8 +51,8 @@ function loop(now) {
 function info() {
   const el = root.querySelector('#leaf-info'), P = people(), p = P[sel];
   if (!p) { el.innerHTML = `<span class="muted">${P.length ? VIZ[deps.store.viz()].hint : ''}</span>`; return; }
-  const via = p.via < 0 ? 'منك مباشرة' : 'عن طريق ' + esc(P[p.via].name);
-  el.innerHTML = `<b>${esc(p.name)}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(deps.seeds[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
+  const via = p.via < 0 ? 'منك مباشرة' : 'عن طريق ' + esc(nm(P[p.via]));
+  el.innerHTML = `<b>${esc(nm(p))}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(deps.seeds[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
 }
 
 function chain() {
@@ -60,22 +62,29 @@ function chain() {
   const path = []; for (let j = sel; j >= 0; j = P[j].via) path.unshift(j);
   const s = deps.seeds[P[sel].seed];
   const deep = P.map((p, j) => j).filter(j => P[j].ring >= 3), ends = deep.includes(sel) ? deep.slice(0, 6) : [sel, ...deep.slice(0, 5)];
-  el.innerHTML = `<p class="c-title">طريق «${esc(s.title)}» إلى <b>${esc(P[sel].name)}</b></p>
+  el.innerHTML = `<p class="c-title">طريق «${esc(s.title)}» إلى <b>${esc(nm(P[sel]))}</b></p>
     <ol class="chain">
       <li class="src"><b>المصدر</b><span>${isQ(s) ? `القرآن الكريم، ${esc(s.sura)} ${ar(s.ayah)}` : esc(s.src)}</span></li>
       <li class="me"><b>أنت</b><span>أرسلت البذرة</span></li>
-      ${path.map(j => `<li class="${j === sel ? 'end' : ''}"><b>${esc(P[j].name)}</b><span>الحلقة ${ar(P[j].ring)}</span></li>`).join('')}
+      ${path.map(j => `<li class="${j === sel ? 'end' : ''}"><b>${esc(nm(P[j]))}</b><span>الحلقة ${ar(P[j].ring)}</span></li>`).join('')}
     </ol>
     <p class="tiny">اختر شخصاً آخر لترى طريق البذرة إليه:</p>
-    <div class="chips">${ends.map(j => `<button type="button" class="chip" data-person="${j}" aria-pressed="${j === sel}">${esc(P[j].name)}<i>الحلقة ${ar(P[j].ring)}</i></button>`).join('')}</div>`;
+    <div class="chips">${ends.map(j => `<button type="button" class="chip" data-person="${j}" aria-pressed="${j === sel}">${esc(nm(P[j]))}<i>الحلقة ${ar(P[j].ring)}</i></button>`).join('')}</div>`;
 }
+
+// Optional name, shown only when there is a server to keep it.
+const NAME_NOTE = 'يظهر لمن تصله بذورك، ولمن وصلتك البذور عن طريقهم.';
+const nameForm = () => !deps.backend.enabled ? '' : `<form class="myname" id="myname">
+    <label for="name-in">اسمك <span class="muted">(اختياري)</span></label>
+    <div class="row"><input id="name-in" maxlength="24" autocomplete="nickname" placeholder="مثال: أبو خالد" value="${esc(deps.store.name())}"><button type="submit" class="btn small ghost">حفظ</button></div>
+    <p class="tiny" id="name-msg" role="status">${NAME_NOTE}</p></form>`;
 
 function side() {
   const P = people(), v = VIZ[deps.store.viz()], el = root.querySelector('#tree-side');
   if (!P.length) {
     el.innerHTML = `<p class="reach">شجرتك تنتظر أول بذرة</p>
       <p class="sub">أرسل أول بذرة، وكل من يعمل بها يظهر هنا.</p>
-      <div class="actions"><button type="button" class="btn" data-go="seeds">اختر بذرة وأرسلها</button></div>`;
+      <div class="actions"><button type="button" class="btn" data-go="seeds">اختر بذرة وأرسلها</button></div>${nameForm()}`;
     return;
   }
   const direct = P.filter(p => p.ring === 1).length, n = st => P.filter(p => p.stage === st).length;
@@ -85,7 +94,7 @@ function side() {
     <h2 class="sec">بذور أرسلتها</h2>
     <ul class="mine">${groups(P).map(([i, ids]) => `<li><span class="t">${esc(deps.seeds[i].title)}</span><span class="n">${count(ids.length, v.words)}</span></li>`).join('')}</ul>
     <p class="note">هذه الأرقام تظهر لك أنت فقط. لا يوجد ترتيب عام ولا مقارنة بين المستخدمين.</p>
-    <div class="actions"><button type="button" class="btn ghost" data-go="seeds">أرسل بذرة جديدة</button></div>`;
+    <div class="actions"><button type="button" class="btn ghost" data-go="seeds">أرسل بذرة جديدة</button></div>${nameForm()}`;
 }
 
 /** Redraw the whole page for the current drawing choice and data. */
@@ -114,6 +123,15 @@ export function bindTree(el, d) {
     </div>
     <div id="tree-side"></div>
   </div>`;
+  root.addEventListener('submit', async e => {
+    if (e.target.id !== 'myname') return;
+    e.preventDefault();
+    const msg = root.querySelector('#name-msg');
+    msg.textContent = 'جارٍ الحفظ…';
+    const ok = await deps.backend.setName(root.querySelector('#name-in').value);
+    if (ok) root.querySelector('#name-in').value = deps.store.name();
+    msg.textContent = ok ? (deps.store.name() ? 'حُفظ اسمك.' : 'حُذف الاسم.') : 'تعذّر الحفظ الآن. جرّب بعد قليل.';
+  });
   root.querySelector('#seg').addEventListener('click', e => {
     const b = e.target.closest('[data-viz]'); if (!b) return;
     deps.store.setViz(b.dataset.viz); if (b.dataset.viz === 'chain' && !(people()[sel]?.ring >= 3)) sel = -1;

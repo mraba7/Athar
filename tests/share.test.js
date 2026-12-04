@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { linkOf, waText, waHref, storyCards, shareLink } from '../web/src/share.js';
+import { linkOf, waText, waHref, storyCards, shareLink, setShareCode } from '../web/src/share.js';
 const seeds = JSON.parse(readFileSync(new URL('../web/data/seeds.json', import.meta.url)));
 const by = t => seeds.find(s => s.title === t);
 
@@ -49,4 +49,14 @@ test('a share the person cancels is left alone, and a completed share copies not
   assert.equal(await shareLink(data, { share: () => Promise.reject(new DOMException('x', 'AbortError')) }, copy), 'cancelled');
   assert.equal(await shareLink(data, { share: () => Promise.resolve() }, copy), 'shared');
   assert.deepEqual(copied, []);
+});
+
+test('once my share code is known, every link I send carries it', () => {
+  setShareCode('m7k2pq');
+  try {
+    assert.match(linkOf(6), /\/s\/07\/\?c=m7k2pq$/);
+    assert.ok(waText(by('لا تغضب'), linkOf(22)).endsWith('?c=m7k2pq'));
+    assert.match(linkOf(6, 'other1'), /\?c=other1$/);
+  } finally { setShareCode(''); }
+  assert.match(linkOf(6), /\/s\/07\/$/);
 });

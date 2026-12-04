@@ -8,8 +8,12 @@ export const SITE = 'mraba7.github.io/Athar';
 // A verse card holds whole verses only; a new card starts when the next verse would pass this length.
 const CARD_CHARS = 380;
 
+// My share code, once the server has given one; every link built after that carries it.
+let shareCode = '';
+export function setShareCode(code) { shareCode = code || ''; }
+
 /** Share link of a seed: its static page, plus the sender's code when there is one. */
-export function linkOf(seedIndex, code = '') {
+export function linkOf(seedIndex, code = shareCode) {
   const page = `https://${SITE}/s/${String(seedIndex + 1).padStart(2, '0')}/`;
   return code ? `${page}?c=${encodeURIComponent(code)}` : page;
 }

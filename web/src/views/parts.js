@@ -41,7 +41,7 @@ export function packet(seeds, i, did, badge) {
 /** The always-visible sending row. */
 export function sendRow(seeds, i) {
   return `<div class="send"><span>أرسلها:</span>
-    <a class="pill" href="${waHref(seeds[i], linkOf(i))}" target="_blank" rel="noopener">واتساب</a>
+    <a class="pill" data-wa="${i}" href="${waHref(seeds[i], linkOf(i))}" target="_blank" rel="noopener">واتساب</a>
     <button type="button" class="pill" data-send="snap" data-i="${i}">سناب</button>
     <button type="button" class="pill" data-send="copy" data-i="${i}">نسخ الرابط</button>
     <button type="button" class="pill more" data-send="more" data-i="${i}">المزيد</button></div>`;

@@ -12,10 +12,11 @@ const SAVED = 'حُفظت الصورة في جهازك. إن لم تجدها، �
 
 let deps, onChange = () => {};
 let cur = 0, cnt = 0, lastFocus = null;
+const senders = new Map();           // seed index → name of whoever sent it to me ('' = unnamed)
 let stories = [], storyRun = 0;      // finished story images of the open seed, and which render is current
 
 const head = label => `<header><span>${label}</span><button type="button" class="x" data-act="close" aria-label="إغلاق">×</button></header>`;
-const wa = (i, label) => `<a class="btn" href="${waHref(deps.seeds[i], linkOf(i))}" target="_blank" rel="noopener">${label}</a>`;
+const wa = (i, label) => `<a class="btn" data-wa="${i}" href="${waHref(deps.seeds[i], linkOf(i))}" target="_blank" rel="noopener">${label}</a>`;
 
 function versesBlock(s) {
   const v = s.verses, ns = v.items.map(x => x.n);
@@ -44,6 +45,7 @@ function view(step) {
       <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
       <div class="verified">${ICON_CHECK}<div><b>${isQ(s) ? `القرآن الكريم، سورة ${esc(s.sura)} آية ${ar(s.ayah)}` : 'صحيح: ' + esc(srcLabel(s))}</b><span>${isQ(s) ? 'بالرسم العثماني.' : 'النص منقول حرفياً من مصدره.'}</span></div></div>
       <div class="hint"><b>العمل</b>${esc(s.hint)}</div>
+      ${senders.has(cur) ? `<p class="from">${senders.get(cur) ? `وصلتك هذه البذرة من <b>${esc(senders.get(cur))}</b>.` : 'وصلتك هذه البذرة ممن أحبّ لك الخير.'} إذا عملت بها كُتبت له ورقة في شجرته.</p>` : ''}
       <div class="actions"><button type="button" class="btn" data-act="start">${actLabel(s)}</button></div>
       ${sendRow(deps.seeds, cur)}
       <button type="button" class="linkish" data-act="copy-text" style="align-self:center">نسخ النص</button></div>`;
@@ -168,7 +170,10 @@ export function closeSheet() {
   lastFocus?.focus?.({ preventScroll: true });
 }
 
-function finish() { deps.store.markDone(cur); onChange(); show('medone'); }
+function finish() { deps.store.markDone(cur); deps.backend.mark(cur + 1, 1); onChange(); show('medone'); }
+
+// Sending counts as passing the seed on, for whoever sent it to me.
+const passed = i => deps.backend.mark(i + 1, 2);
 
 function onClick(e) {
   if (e.target === $('scrim')) return closeSheet();
@@ -188,10 +193,10 @@ function onClick(e) {
     case 'tap-reset': cnt = 0; $('cnt').textContent = ar(0); $('tapper').style.setProperty('--p', 0); $('phrase').textContent = phraseAt(s.act, 0); return;
     case 'finish': return finish();
     case 'pledge': deps.store.pledge(cur); return show('pledged');
-    case 'did': deps.store.answerPledge(cur, true); onChange(); return show('medone');
+    case 'did': deps.store.answerPledge(cur, true); deps.backend.mark(cur + 1, 1); onChange(); return show('medone');
     case 'didnt': deps.store.answerPledge(cur, false); return show('notyet');
     case 'copy-text': return copyText((s.pre ? s.pre + ' ' : '') + (isQ(s) ? `﴿${s.text}﴾ ${ayahRef(s)}` : `${s.text} — ${srcLabel(s)}`), b);
-    case 'copy-link': return copyText(linkOf(cur), b);
+    case 'copy-link': passed(cur); return copyText(linkOf(cur), b);
     case 'st-prev': case 'st-next': {
       const els = $('stories').children;
       const to = Math.max(0, Math.min(els.length - 1, storyNow() + (act === 'st-next' ? 1 : -1)));
@@ -202,16 +207,44 @@ function onClick(e) {
       if (!made) { msg.textContent = 'الصورة تُجهَّز، لحظة ثم أعد الضغط.'; return; }
       const file = new File([made.blob], `athar-${String(cur + 1).padStart(2, '0')}${stories.length > 1 ? `-${k + 1}` : ''}.png`, { type: 'image/png' });
       const save = f => saveFile(f, made.url);
+      passed(cur);
       if (act === 'st-save') { save(file); msg.textContent = SAVED; return; }
       return void shareImage(file, `${s.title} · سلسلة الأثر\n${linkOf(cur)}`, navigator, save)
         .then(how => { msg.textContent = how === 'saved' ? SAVED : ''; });
     }
     case 'st-share': {
       const data = { title: s.title, text: `${s.title} · سلسلة الأثر`, url: linkOf(cur) };
+      passed(cur);
       return void shareLink(data, navigator, url => copyText(url, b, 'نُسخ الرابط'));
     }
     default: return show(act);          // 'share', 'story'
   }
+}
+
+/** Someone sent me this seed (by their link): say so on its sheet. */
+export function setSender(i, name) {
+  senders.set(i, name || '');
+  if (cur === i && $('scrim').classList.contains('on') && $('sheet').querySelector('[data-act="start"]')) show('detail');
+}
+
+/** My share code just arrived: put it in the links already on screen. */
+export function refreshLinks() {
+  document.querySelectorAll('a[data-wa]').forEach(a => { a.href = waHref(deps.seeds[Number(a.dataset.wa)], linkOf(Number(a.dataset.wa))); });
+  const shown = $('link'); if (shown) shown.textContent = linkOf(cur);
+  if ($('stories') && $('scrim').classList.contains('on')) paintStories();
+}
+
+// The very first send can come before the server has given my code. Wait for it briefly so
+// this link is counted too; after that first time the code is remembered and nothing waits.
+function sendByWhatsApp(e, i) {
+  passed(i);
+  if (!deps.backend.enabled || deps.store.code()) return;
+  e.preventDefault();
+  Promise.race([deps.backend.code(), new Promise(done => setTimeout(done, 2500))]).then(() => {
+    deps.codeReady();
+    const url = waHref(deps.seeds[i], linkOf(i)), win = window.open(url, '_blank');
+    if (win) win.opener = null; else location.href = url;
+  });
 }
 
 /** Wire the sheet once. `changed` is called whenever "done today" changes. */
@@ -221,9 +254,11 @@ export function bindSheet(d, changed) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('scrim').classList.contains('on')) closeSheet(); });
   // The sending row lives outside the sheet too (home card), so it is handled on the document.
   document.addEventListener('click', e => {
+    const w = e.target.closest('a[data-wa]');
+    if (w) return sendByWhatsApp(e, Number(w.dataset.wa));
     const b = e.target.closest('[data-send]'); if (!b) return;
     const i = Number(b.dataset.i);
-    if (b.dataset.send === 'copy') return copyText(linkOf(i), b);
+    if (b.dataset.send === 'copy') { passed(i); return copyText(linkOf(i), b); }
     openSheet(i, b.dataset.send === 'snap' ? 'story' : 'share');
   });
 }

@@ -252,3 +252,11 @@ h2.sec { font-size: .95rem; font-weight: 600; margin: 0 0 8px; }
 .chain li.src { border-style: dashed; }
 .chain li.me { border-color: var(--leaf); }
 .chain li.end { border-color: var(--gold); background: var(--surface); }
+
+/* Sender line on a received seed, and the optional name on the tree page */
+.from { margin: 0; padding: 10px 12px; border-inline-start: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 9%, transparent); border-radius: 6px; font-size: .93rem; }
+.myname { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.myname label { font-weight: 600; font-size: .95rem; }
+.myname .row { display: flex; gap: 8px; }
+.myname input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.myname input:focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }

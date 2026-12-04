@@ -10,6 +10,8 @@ const SHELL = [
   'icons/icon.svg',
   'icons/icon-180.png',
   'icons/icon-192.png',
+  'src/backend.js',
+  'src/config.js',
   'src/draw/common.js',
   'src/draw/palm.js',
   'src/draw/story.js',

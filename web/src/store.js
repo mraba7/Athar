@@ -1,9 +1,13 @@
 // What this browser remembers: seeds acted on today, pledges, drawing choice, intro flag.
 // Storage may be missing or throw (private mode, sandboxed frames): everything then lives in
-// memory for the session. Phase 2 replaces people() with data from the backend.
+// memory for the session. Also kept here: my share code and name, which seeds reached me by
+// a link, and the last tree the server returned (so it shows at once, and offline).
 
 const VIZ = ['tree', 'wheat', 'palm', 'chain'];
-const K = { done: 'athar.done', pledges: 'athar.pledges', viz: 'athar.viz', intro: 'athar.intro' };
+const K = {
+  done: 'athar.done', pledges: 'athar.pledges', viz: 'athar.viz', intro: 'athar.intro',
+  code: 'athar.code', name: 'athar.name', received: 'athar.received', tree: 'athar.tree',
+};
 
 const localDay = () => {
   const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -37,6 +41,7 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     return d && d.day === today() && Array.isArray(d.ids) ? d.ids : [];
   };
   const pledges = () => { const p = readJson(K.pledges, []); return Array.isArray(p) ? p : []; };
+  const received = () => { const r = readJson(K.received, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
 
   return {
     /** Seeds acted on today (resets with the date). */
@@ -58,7 +63,21 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     introSeen: () => read(K.intro) === '1',
     setIntroSeen() { write(K.intro, '1'); },
 
-    /** People in my tree: {name, via, ring, seed, stage}. Empty until the backend exists. */
-    people: () => [],
+    /** My share code ('' until the server gives one) and optional display name. */
+    code: () => read(K.code) || '',
+    setCode(c) { write(K.code, c); },
+    name: () => read(K.name) || '',
+    setName(n) { write(K.name, n || ''); },
+
+    /** Seeds that reached me by a link: { seedNumber: highest stage reported so far }. */
+    received,
+    setReceived(seed, stage) {
+      const r = received();
+      write(K.received, JSON.stringify({ ...r, [seed]: Math.max(stage, r[seed] ?? 0) }));
+    },
+
+    /** People in my tree as last returned by the server: {name, via, ring, seed, stage}. */
+    people: () => { const p = readJson(K.tree, []); return Array.isArray(p) ? p : []; },
+    setPeople(list) { write(K.tree, JSON.stringify(list)); },
   };
 }
