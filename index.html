@@ -24,13 +24,14 @@
 <div class="bar"><div class="wrap">
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V15" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M16 17C7 17 4 11 4 5c8 0 12 4 12 12z" fill="var(--leaf)"/><path d="M16 21c7 0 11-4 11-10-7 0-11 4-11 10z" fill="var(--leaf-2)"/></svg>
-    سلسلة الأثر
+    <span data-en="Athar Chain">سلسلة الأثر</span>
   </div>
-  <button type="button" class="aa" id="big" aria-pressed="false" aria-label="تكبير الخط">أ</button>
-  <nav class="tabs" aria-label="أقسام الموقع">
-    <button type="button" data-go="seeds" data-tab="seeds">الآن</button>
-    <button type="button" data-go="library" data-tab="library">المكتبة</button>
-    <button type="button" data-go="my-tree" data-tab="my-tree">شجرتي</button>
+  <button type="button" class="aa lang" id="lang" lang="en" data-en="ع" data-en-aria="عربي" aria-label="English">EN</button>
+  <button type="button" class="aa" id="big" aria-pressed="false" aria-label="تكبير الخط" data-en-aria="Larger text" data-en="A">أ</button>
+  <nav class="tabs" aria-label="أقسام الموقع" data-en-aria="Sections">
+    <button type="button" data-go="seeds" data-tab="seeds" data-en="Now">الآن</button>
+    <button type="button" data-go="library" data-tab="library" data-en="Library">المكتبة</button>
+    <button type="button" data-go="my-tree" data-tab="my-tree" data-en="My tree">شجرتي</button>
   </nav>
 </div></div>
 
@@ -43,19 +44,19 @@
         <p class="done-line" id="done-line" hidden></p>
       </div>
       <div id="wird"></div>
-      <article class="today" id="today" aria-label="بذرة هذا الوقت"></article>
+      <article class="today" id="today" aria-label="بذرة هذا الوقت" data-en-aria="The seed for this moment"></article>
       <div id="review"></div>
       <div id="next"></div>
       <button type="button" class="strip" data-go="my-tree">
         <canvas id="mini" aria-hidden="true"></canvas>
-        <span class="t"><b id="mini-count"></b><span>كل ورقة شخص عمل بسببك</span></span>
-        <span class="go">شاهدها</span>
+        <span class="t"><b id="mini-count"></b><span data-en="Each leaf is a person who acted because of you">كل ورقة شخص عمل بسببك</span></span>
+        <span class="go" data-en="See it">شاهدها</span>
       </button>
       <details class="when" id="when">
-        <summary>تصفّح وقتاً آخر</summary>
-        <button type="button" class="linkish" id="back-now" hidden>ارجع للوقت الحالي</button>
-        <div class="chips" id="slots" role="group" aria-label="أوقات اليوم"></div>
-        <div class="chips" id="days" role="group" aria-label="أيام الأسبوع"></div>
+        <summary data-en="Browse another time">تصفّح وقتاً آخر</summary>
+        <button type="button" class="linkish" id="back-now" hidden data-en="Back to now">ارجع للوقت الحالي</button>
+        <div class="chips" id="slots" role="group" aria-label="أوقات اليوم" data-en-aria="Times of day"></div>
+        <div class="chips" id="days" role="group" aria-label="أيام الأسبوع" data-en-aria="Days of the week"></div>
       </details>
     </div>
   </section>
@@ -63,22 +64,22 @@
   <section id="v-lib" class="wrap" hidden>
     <figure class="origin">
       <blockquote id="root-text"></blockquote>
-      <figcaption>أصل الفكرة · رواه مسلم، عن أبي مسعود الأنصاري رضي الله عنه</figcaption>
+      <figcaption data-en="The idea behind it · Sahih Muslim, from Abu Mas'ud al-Ansari">أصل الفكرة · رواه مسلم، عن أبي مسعود الأنصاري رضي الله عنه</figcaption>
     </figure>
     <div class="tools">
-      <h2>مكتبة البذور</h2>
+      <h2 data-en="Seed library">مكتبة البذور</h2>
       <label class="search" for="q">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>
-        <input id="q" type="search" placeholder="ابحث: الكرب، النوم، الجمعة…" autocomplete="off">
+        <input id="q" type="search" placeholder="ابحث: الكرب، النوم، الجمعة…" data-en-ph="Search: distress, sleep, Friday…" autocomplete="off">
       </label>
     </div>
-    <div class="chips" id="chips" role="group" aria-label="تصنيف البذور"></div>
+    <div class="chips" id="chips" role="group" aria-label="تصنيف البذور" data-en-aria="Seed categories"></div>
     <div class="grid" id="grid"></div>
-    <p class="empty" id="empty" hidden>لا توجد بذرة بهذا البحث. جرّب كلمة أخرى.</p>
+    <p class="empty" id="empty" hidden data-en="No seed matches this search. Try another word.">لا توجد بذرة بهذا البحث. جرّب كلمة أخرى.</p>
     <ul class="principles">
-      <li><b>الصحيح فقط</b><span>أحاديث المكتبة كلها من صحيح البخاري وصحيح مسلم، وعلى كل بذرة مصدرها.</span></li>
-      <li><b>الوقت كما ورد</b><span>لا نربط بذرة بوقت أو يوم إلا إذا جاء ذلك في نص الحديث نفسه.</span></li>
-      <li><b>أثرك لك وحدك</b><span>لا ترتيب ولا مقارنة بين الناس، ولا أرقام أجر. شجرتك لا يراها غيرك.</span></li>
+      <li><b data-en="Sahih only">الصحيح فقط</b><span data-en="Every hadith here is from Sahih al-Bukhari or Sahih Muslim, and each seed names its source.">أحاديث المكتبة كلها من صحيح البخاري وصحيح مسلم، وعلى كل بذرة مصدرها.</span></li>
+      <li><b data-en="Times as narrated">الوقت كما ورد</b><span data-en="A seed is tied to a time or day only when the text itself names it.">لا نربط بذرة بوقت أو يوم إلا إذا جاء ذلك في نص الحديث نفسه.</span></li>
+      <li><b data-en="Your athar is yours alone">أثرك لك وحدك</b><span data-en="No rankings, no comparing people, no reward counts. Nobody else sees your tree.">لا ترتيب ولا مقارنة بين الناس، ولا أرقام أجر. شجرتك لا يراها غيرك.</span></li>
     </ul>
   </section>
 
@@ -86,22 +87,22 @@
 </main>
 
 <footer><div class="wrap">
-  <p>نصوص الأحاديث منقولة حرفياً من صحيح البخاري وصحيح مسلم، والآيات من المصحف بالرسم العثماني.</p>
-  <p><button type="button" class="linkish" id="replay">كيف يعمل الموقع؟</button></p>
+  <p data-en="Hadith texts are copied word for word from Sahih al-Bukhari and Sahih Muslim; verses are the King Fahd Complex Mushaf (Uthmani script). English: Sahih International for the Quran, and the published English editions of the two Sahihs.">نصوص الأحاديث منقولة حرفياً من صحيح البخاري وصحيح مسلم، والآيات من مصحف المدينة (مجمع الملك فهد) بالرسم العثماني.</p>
+  <p><button type="button" class="linkish" id="replay" data-en="How does it work?">كيف يعمل الموقع؟</button></p>
 </div></footer>
 
-<nav class="bottom" aria-label="التنقل">
+<nav class="bottom" aria-label="التنقل" data-en-aria="Navigation">
   <button type="button" data-go="seeds" data-tab="seeds">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4.500 0-7-3.200-7-7.500C5 8 9 4.500 12 3c3 1.500 7 5 7 10.500 0 4.300-2.500 7.500-7 7.500z"/><path d="M12 21V11"/></svg>
-    الآن
+    <span data-en="Now">الآن</span>
   </button>
   <button type="button" data-go="library" data-tab="library">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/></svg>
-    المكتبة
+    <span data-en="Library">المكتبة</span>
   </button>
   <button type="button" data-go="my-tree" data-tab="my-tree">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-9"/><path d="M12 15l-4-3"/><path d="M12 13l3.500-2.500"/><circle cx="12" cy="8" r="6"/></svg>
-    شجرتي
+    <span data-en="My tree">شجرتي</span>
   </button>
 </nav>
 

@@ -1,6 +1,7 @@
 // Where the visitor roughly is, without asking: the phone's time zone names a city. Used for
 // prayer times and for «شخص من جدة» in other people's trees. Saudi Arabia is one time zone,
 // so there the visitor picks their city (the choice is kept by the store). No DOM here.
+import { lang } from './i18n.js';
 
 // time zone → [country, Arabic city, latitude, longitude]
 const ZONES = {
@@ -91,6 +92,10 @@ export const SA_CITIES = [
   ['الأحساء', 25.3833, 49.5864], ['الجبيل', 27.0174, 49.6225], ['الباحة', 20.0129, 41.4677],
   ['عرعر', 30.9753, 41.0381], ['سكاكا', 29.9697, 40.2064], ['القريات', 31.3318, 37.3428],
 ];
+
+/** City names are stored in Arabic (also on the server); this is how one is shown. */
+const CITY_EN = {"الرياض": "Riyadh", "الكويت": "Kuwait", "المنامة": "Manama", "الدوحة": "Doha", "دبي": "Dubai", "مسقط": "Muscat", "صنعاء": "Sana'a", "بغداد": "Baghdad", "عمّان": "Amman", "دمشق": "Damascus", "بيروت": "Beirut", "غزة": "Gaza", "الخليل": "Hebron", "القدس": "Jerusalem", "القاهرة": "Cairo", "الخرطوم": "Khartoum", "طرابلس": "Tripoli", "تونس": "Tunis", "الجزائر": "Algiers", "الدار البيضاء": "Casablanca", "نواكشوط": "Nouakchott", "مقديشو": "Mogadishu", "جيبوتي": "Djibouti", "لاغوس": "Lagos", "داكار": "Dakar", "نيروبي": "Nairobi", "أديس أبابا": "Addis Ababa", "جوهانسبرغ": "Johannesburg", "إسطنبول": "Istanbul", "طهران": "Tehran", "كراتشي": "Karachi", "كابل": "Kabul", "دلهي": "Delhi", "دكا": "Dhaka", "كولومبو": "Colombo", "ماليه": "Malé", "جاكرتا": "Jakarta", "مكاسر": "Makassar", "كوالالمبور": "Kuala Lumpur", "سنغافورة": "Singapore", "بندر سري بكاوان": "Bandar Seri Begawan", "مانيلا": "Manila", "بانكوك": "Bangkok", "طشقند": "Tashkent", "ألماتي": "Almaty", "باكو": "Baku", "بكين": "Beijing", "طوكيو": "Tokyo", "سيول": "Seoul", "لندن": "London", "دبلن": "Dublin", "باريس": "Paris", "بروكسل": "Brussels", "أمستردام": "Amsterdam", "برلين": "Berlin", "فيينا": "Vienna", "زيورخ": "Zurich", "روما": "Rome", "مدريد": "Madrid", "ستوكهولم": "Stockholm", "أوسلو": "Oslo", "كوبنهاغن": "Copenhagen", "سراييفو": "Sarajevo", "موسكو": "Moscow", "نيويورك": "New York", "ديترويت": "Detroit", "شيكاغو": "Chicago", "دنفر": "Denver", "لوس أنجلوس": "Los Angeles", "تورنتو": "Toronto", "فانكوفر": "Vancouver", "ساو باولو": "São Paulo", "سيدني": "Sydney", "ملبورن": "Melbourne", "مكة المكرمة": "Makkah", "المدينة المنورة": "Madinah", "جدة": "Jeddah", "الدمام": "Dammam", "الخبر": "Khobar", "الطائف": "Taif", "بريدة": "Buraydah", "تبوك": "Tabuk", "حائل": "Ha'il", "أبها": "Abha", "خميس مشيط": "Khamis Mushait", "جازان": "Jazan", "نجران": "Najran", "ينبع": "Yanbu", "الأحساء": "Al-Ahsa", "الجبيل": "Jubail", "الباحة": "Al-Baha", "عرعر": "Arar", "سكاكا": "Sakaka", "القريات": "Qurayyat"};
+export const cityLabel = c => (lang === 'en' ? CITY_EN[c] ?? c : c);
 
 export const zoneOf = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
 

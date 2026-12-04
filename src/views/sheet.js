@@ -1,10 +1,11 @@
 // The bottom sheet: a seed's details, acting on it (counter, verses, pledge), and sending it.
 import { ar, pad, esc } from '../util.js';
+import { tr, isEn } from '../i18n.js';
 import { isQ, srcLabel, ayahRef, actLabel, counted, phraseAt, timeBadge, readVerses, heldOnce, holdSeconds } from '../seeds.js';
 import { linkOf, waHref, storyCards, shareLink, greetFor, greetCard } from '../share.js';
 import { hijriParts, reminderChoices, ctxAt } from '../time.js';
 import { prayerTimes, prayerSlot, PRAYER_NAMES } from '../prayer.js';
-import { SA_CITIES } from '../place.js';
+import { SA_CITIES, cityLabel } from '../place.js';
 import { canPush, enablePush } from '../push.js';
 import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
 import { canRecord, voiceHtml, wireVoice } from './voice.js';
@@ -14,7 +15,7 @@ import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, text
 
 const $ = id => document.getElementById(id);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SAVED = 'حُفظت الصورة في جهازك. إن لم تجدها، اضغط مطوّلاً على الصورة واختر الحفظ.';
+const SAVED = tr('حُفظت الصورة في جهازك. إن لم تجدها، اضغط مطوّلاً على الصورة واختر الحفظ.', 'The image is saved on your device. If you can’t find it, long-press the image and choose save.');
 
 let deps, onChange = () => {};
 let cur = 0, cnt = 0, lastFocus = null;
@@ -25,7 +26,7 @@ let withGreet = false;               // the story strip opens with the season's 
 let choices = [], picked = 0;        // reminder times offered for a pledge, and the one chosen
 let review = [], qi = 0, rightN = 0; // seeds in this review, the current question, right answers
 
-const head = label => `<header><span>${label}</span><button type="button" class="x" data-act="close" aria-label="إغلاق">×</button></header>`;
+const head = label => `<header><span>${label}</span><button type="button" class="x" data-act="close" aria-label="${tr('إغلاق', 'Close')}">×</button></header>`;
 const wa = (i, label) => `<a class="btn" data-wa="${i}" href="${waHref(deps.seeds[i], linkOf(i))}" target="_blank" rel="noopener">${label}</a>`;
 
 
@@ -34,115 +35,116 @@ const storyHtml = c => `<figure class="story"><img alt="${esc(`${c.label}. ${c.t
 function view(step) {
   const s = deps.seeds[cur], c = catOf(s.cat), a = s.act;
   switch (step) {
-    case 'intro': return head('أهلاً بك') + `<div class="body">
-      <h3 id="sheet-title">سلسلة الأثر في ثلاث خطوات</h3>
+    case 'intro': return head(tr('أهلاً بك', 'Welcome')) + `<div class="body">
+      <h3 id="sheet-title">${tr('سلسلة الأثر في ثلاث خطوات', 'Athar Chain in three steps')}</h3>
       <ol class="intro">
-        <li><div><b>بذرة تناسب وقتك</b><span>ذكر أو دعاء أو سنة من القرآن والصحيحين، بحسب ساعتك ويومك: الصباح، قبل النوم، الاثنين، الجمعة.</span></div></li>
-        <li><div><b>اعمل بها ثم أرسلها</b><span>قلها الآن بضغطة مع كل مرة، ثم أرسلها لمن تحب.</span></div></li>
-        <li><div><b>شجرتك تكبر</b><span>من فتحها برعم، ومن عمل بها ورقة، ومن علّمها لغيره ثمرة.</span></div></li>
+        <li><div><b>${tr('بذرة تناسب وقتك', 'A seed for your moment')}</b><span>${tr('ذكر أو دعاء أو سنة من القرآن والصحيحين، بحسب ساعتك ويومك: الصباح، قبل النوم، الاثنين، الجمعة.', 'A dhikr, dua or sunnah from the Quran and the two Sahihs, chosen by your hour and day: morning, bedtime, Monday, Friday.')}</span></div></li>
+        <li><div><b>${tr('اعمل بها ثم أرسلها', 'Act on it, then send it')}</b><span>${tr('قلها الآن بضغطة مع كل مرة، ثم أرسلها لمن تحب.', 'Say it now, tapping each time, then send it to someone you love.')}</span></div></li>
+        <li><div><b>${tr('شجرتك تكبر', 'Your tree grows')}</b><span>${tr('من فتحها برعم، ومن عمل بها ورقة، ومن علّمها لغيره ثمرة.', 'Whoever opens it is a bud, whoever acts on it a leaf, whoever passes it on a fruit.')}</span></div></li>
       </ol>
-      <div class="actions"><button type="button" class="btn" data-act="close">ابدأ</button></div></div>`;
+      <div class="actions"><button type="button" class="btn" data-act="close">${tr('ابدأ', 'Start')}</button></div></div>`;
 
-    case 'detail': return head(`بذرة ${pad(cur + 1)} · <span class="cat" style="--c:var(${c.c})">${c.k}</span>${timeBadge(s) ? ' · ' + esc(timeBadge(s)) : ''}`) + `<div class="body">
+    case 'detail': return head(`${tr('بذرة', 'Seed')} ${pad(cur + 1)} · <span class="cat" style="--c:var(${c.c})">${c.one}</span>${timeBadge(s) ? ' · ' + esc(timeBadge(s)) : ''}`) + `<div class="body">
       <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
-      <div class="verified">${ICON_CHECK}<div><b>${isQ(s) ? `القرآن الكريم، سورة ${esc(s.sura)} آية ${ar(s.ayah)}` : 'صحيح: ' + esc(srcLabel(s))}</b><span>${isQ(s) ? 'بالرسم العثماني.' : 'النص منقول حرفياً من مصدره.'}</span></div></div>
-      <div class="hint"><b>العمل</b>${esc(s.hint)}</div>
-      ${senders.has(cur) ? `<p class="from">${senders.get(cur) ? `وصلتك هذه البذرة من <b>${esc(senders.get(cur))}</b>.` : 'وصلتك هذه البذرة ممن أحبّ لك الخير.'} إذا عملت بها كُتبت له ورقة في شجرته.</p>` : ''}
+      <div class="verified">${ICON_CHECK}<div><b>${isQ(s) ? tr(`القرآن الكريم، سورة ${esc(s.sura)} آية ${ar(s.ayah)}`, `The Quran, Surah ${esc(s.sura)}, verse ${s.ayah}`) : tr('صحيح: ', 'Sahih: ') + esc(srcLabel(s))}</b><span>${isQ(s) ? tr('بنص مصحف المدينة (مجمع الملك فهد).', 'Arabic text of the King Fahd Complex Mushaf.') : tr('النص منقول حرفياً من مصدره.', 'The Arabic is copied word for word from its source.')}</span></div></div>
+      <div class="hint"><b>${tr('العمل', 'To do')}</b>${esc(s.hint)}</div>
+      ${senders.has(cur) ? `<p class="from">${senders.get(cur) ? `${tr('وصلتك هذه البذرة من', 'This seed reached you from')} <b>${esc(senders.get(cur))}</b>.` : tr('وصلتك هذه البذرة ممن أحبّ لك الخير.', 'This seed reached you from someone who wishes you good.')} ${tr('إذا عملت بها كُتبت له ورقة في شجرته.', 'If you act on it, a leaf grows on their tree.')}</p>` : ''}
       <div class="actions"><button type="button" class="btn" data-act="start">${actLabel(s)}</button></div>
       ${sendRow(deps.seeds, cur, deps.canVoice)}
-      <div class="row-links"><button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? 'في وِردك اليومي · إزالة' : 'أضفها إلى وِردي اليومي'}</button>
-      <button type="button" class="linkish" data-act="copy-text">نسخ النص</button></div>
+      <div class="row-links"><button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird')}</button>
+      <button type="button" class="linkish" data-act="copy-text">${tr('نسخ النص', 'Copy text')}</button></div>
       <p class="tiny center" id="wird-msg" role="status"></p></div>`;
 
     case 'act':
       if (a.t === 'do') {
         const remind = canPush(deps.backend) && deps.store.push() !== 'off';
         if (remind) { choices = reminderChoices(deps.now(), ctxAt(deps.now(), deps.place, prayerTimes, prayerSlot).T, PRAYER_NAMES); picked = Math.min(1, choices.length - 1); }
-        return head('اعمل بها') + `<div class="body">
+        return head(tr('اعمل بها', 'Act on it')) + `<div class="body">
         <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s, true)}
-        <div class="hint"><b>العمل</b>${esc(s.hint)}</div>
-        ${remind ? `<div class="when-pick"><span class="sec-l">متى نذكّرك؟</span><div class="chips" id="when-chips">${choices.map((c, k) => `<button type="button" class="chip" data-act="when" data-k="${k}" aria-pressed="${k === picked}">${c.label}</button>`).join('')}</div></div>
-        <div class="actions"><button type="button" class="btn" data-act="pledge-remind">سأعمل بها، ذكّرني</button></div>
-        <button type="button" class="linkish" data-act="pledge" style="align-self:center">سأعمل بها بلا تذكير</button>`
-          : '<div class="actions"><button type="button" class="btn" data-act="pledge">سأعمل بها اليوم</button></div>'}</div>`;
+        <div class="hint"><b>${tr('العمل', 'To do')}</b>${esc(s.hint)}</div>
+        ${remind ? `<div class="when-pick"><span class="sec-l">${tr('متى نذكّرك؟', 'When should we remind you?')}</span><div class="chips" id="when-chips">${choices.map((c, k) => `<button type="button" class="chip" data-act="when" data-k="${k}" aria-pressed="${k === picked}">${c.label}</button>`).join('')}</div></div>
+        <div class="actions"><button type="button" class="btn" data-act="pledge-remind">${tr('سأعمل بها، ذكّرني', "I'll do it, remind me")}</button></div>
+        <button type="button" class="linkish" data-act="pledge" style="align-self:center">${tr('سأعمل بها بلا تذكير', "I'll do it, no reminder")}</button>`
+          : `<div class="actions"><button type="button" class="btn" data-act="pledge">${tr('سأعمل بها اليوم', "I'll act on it today")}</button></div>`}</div>`;
       }
       if (counted(s)) {
         const fixed = a.n > 1;
-        return head('اعمل بها الآن') + `<div class="body">
+        return head(tr('اعمل بها الآن', 'Act on it now')) + `<div class="body">
         <h3 id="sheet-title">${esc(s.title)}</h3>
         <p class="phrase" id="phrase">${esc(phraseAt(a, 0))}</p>
-        <button type="button" class="tapper ${fixed ? '' : 'free'}" id="tapper" data-act="tap" style="--p:0" aria-label="اضغط مع كل مرة"><span><b id="cnt">${ar(0)}</b><i>${fixed ? `من ${ar(a.n)} · ` : ''}اضغط مع كل مرة</i></span></button>
-        <div class="tap-row">${fixed ? '<button type="button" class="linkish" data-act="finish">أتممتها بدون عدّ</button>' : '<button type="button" class="btn" data-act="finish">تم</button>'}<button type="button" class="linkish" data-act="tap-reset">تصفير</button></div>
+        <button type="button" class="tapper ${fixed ? '' : 'free'}" id="tapper" data-act="tap" style="--p:0" aria-label="${tr('اضغط مع كل مرة', 'Tap each time')}"><span><b id="cnt">${ar(0)}</b><i>${fixed ? `${tr('من', 'of')} ${ar(a.n)} · ` : ''}${tr('اضغط مع كل مرة', 'tap each time')}</i></span></button>
+        <div class="tap-row">${fixed ? `<button type="button" class="linkish" data-act="finish">${tr('أتممتها بدون عدّ', 'Done without counting')}</button>` : `<button type="button" class="btn" data-act="finish">${tr('تم', 'Done')}</button>`}<button type="button" class="linkish" data-act="tap-reset">${tr('تصفير', 'Reset')}</button></div>
         ${textBlock(s, true)}</div>`;
       }
       if (readVerses(s).length) {
         const vs = readVerses(s), v = s.verses, ns = vs.map(x => x.n);
-        const heading = v ? `سورة ${v.sura} · ${v.basmala ? 'السورة كاملة' : ns.length === 2 ? `الآيتان ${ar(ns[0])} و${ar(ns[1])}` : `الآيات ${ar(ns[0])}–${ar(ns.at(-1))}`}` : `سورة ${s.sura} · الآية ${ar(s.ayah)}`;
-        return head('اقرأها الآن') + `<div class="body">
+        const heading = isEn() ? `Surah ${s.sura} · ${v ? (v.basmala ? 'the whole surah' : `verses ${ns[0]}–${ns.at(-1)}`) : `verse ${s.ayah}`}`
+          : v ? `سورة ${v.sura} · ${v.basmala ? 'السورة كاملة' : ns.length === 2 ? `الآيتان ${ar(ns[0])} و${ar(ns[1])}` : `الآيات ${ar(ns[0])}–${ar(ns.at(-1))}`}` : `سورة ${s.sura} · الآية ${ar(s.ayah)}`;
+        return head(tr('اقرأها الآن', 'Read it now')) + `<div class="body">
         <h3 id="sheet-title">${esc(s.title)}</h3>${v?.basmala ? `<p class="matn q bsm center">${esc(v.basmala)}</p>` : ''}${versesHtml(vs, deps.store.reciter(), heading)}
-        ${v ? `<p class="sec-l">الحديث</p>${textBlock(s, true)}` : `<p class="nar center">${sourceLine(s)}</p>`}</div>`;
+        ${v ? `<p class="sec-l">${tr('الحديث', 'The hadith')}</p>${textBlock(s, true)}` : `<p class="nar center">${sourceLine(s)}</p>`}</div>`;
       }
-      if (heldOnce(s)) return head('قلها الآن') + `<div class="body">
+      if (heldOnce(s)) return head(tr('قلها الآن', 'Say it now')) + `<div class="body">
         <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}${holdHtml(holdSeconds(s))}</div>`;
-      return head('اعمل بها الآن') + `<div class="body">
+      return head(tr('اعمل بها الآن', 'Act on it now')) + `<div class="body">
         <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
-        <div class="actions"><button type="button" class="btn" data-act="finish">${a.t === 'read' ? 'قرأتها' : 'قلتها'}</button></div></div>`;
+        <div class="actions"><button type="button" class="btn" data-act="finish">${a.t === 'read' ? tr('قرأتها', 'I read it') : tr('قلتها', 'I said it')}</button></div></div>`;
 
-    case 'pledged': return head('نويت') + `<div class="body"><div class="done">${ICON_SPROUT}
-      <h3 id="sheet-title">وفّقك الله</h3>
-      <p>غداً، عند أول فتحة للموقع، نسألك سؤالاً واحداً: هل عملت بها؟</p></div>
+    case 'pledged': return head(tr('نويت', 'Intention made')) + `<div class="body"><div class="done">${ICON_SPROUT}
+      <h3 id="sheet-title">${tr('وفّقك الله', 'May Allah help you')}</h3>
+      <p>${tr('غداً، عند أول فتحة للموقع، نسألك سؤالاً واحداً: هل عملت بها؟', 'Tomorrow, the first time you open the site, we ask you one question: did you do it?')}</p></div>
       ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
 
-    case 'reminded': return head('نويت') + `<div class="body"><div class="done">${ICON_SPROUT}
-      <h3 id="sheet-title">وفّقك الله</h3>
-      <p>نذكّرك ${esc(choices[picked]?.label ?? '')} بإشعار، وتجاوب منه مباشرة: «نعم» أو «ليس بعد».</p></div>
-      <p class="note">صار لك برعم في شجرتك، ويصير ورقة إذا أجبت «نعم».</p>
+    case 'reminded': return head(tr('نويت', 'Intention made')) + `<div class="body"><div class="done">${ICON_SPROUT}
+      <h3 id="sheet-title">${tr('وفّقك الله', 'May Allah help you')}</h3>
+      <p>${isEn() ? `We'll remind you ${esc((choices[picked]?.label ?? '').toLowerCase())} with a notification; answer right from it: “Yes” or “Not yet”.` : `نذكّرك ${esc(choices[picked]?.label ?? '')} بإشعار، وتجاوب منه مباشرة: «نعم» أو «ليس بعد».`}</p></div>
+      <p class="note">${tr('صار لك برعم في شجرتك، ويصير ورقة إذا أجبت «نعم».', 'A bud is now on your tree; it becomes a leaf when you answer “Yes”.')}</p>
       ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
 
-    case 'city': return head('مدينتك') + `<div class="body">
-      <h3 id="sheet-title">اختر مدينتك</h3>
-      <p class="pre">تُحسب مواقيت الصلاة وبذور كل وقت على مدينتك. لا نأخذ موقعك من الجهاز.</p>
-      <div class="chips wrap">${SA_CITIES.map(c => `<button type="button" class="chip" data-act="pick-city" data-name="${esc(c[0])}" aria-pressed="${deps.place?.city === c[0]}">${esc(c[0])}</button>`).join('')}</div></div>`;
+    case 'city': return head(tr('مدينتك', 'Your city')) + `<div class="body">
+      <h3 id="sheet-title">${tr('اختر مدينتك', 'Choose your city')}</h3>
+      <p class="pre">${tr('تُحسب مواقيت الصلاة وبذور كل وقت على مدينتك. لا نأخذ موقعك من الجهاز.', 'Prayer times and the seeds for each time follow your city. We never read your location from the device.')}</p>
+      <div class="chips wrap">${SA_CITIES.map(c => `<button type="button" class="chip" data-act="pick-city" data-name="${esc(c[0])}" aria-pressed="${deps.place?.city === c[0]}">${esc(cityLabel(c[0]))}</button>`).join('')}</div></div>`;
 
-    case 'voice': return head('أرسلها صوتية') + `<div class="body">
+    case 'voice': return head(tr('أرسلها صوتية', 'Send as voice')) + `<div class="body">
       <h3 id="sheet-title">${esc(s.title)}</h3>${voiceHtml(s)}
-      <p class="tiny">يصل في الواتساب مقطعاً صوتياً ومعه رابط البذرة. التسجيل يبقى في جوالك، لا يُرفع إلى الموقع.</p></div>`;
+      <p class="tiny">${tr('يصل في الواتساب مقطعاً صوتياً ومعه رابط البذرة. التسجيل يبقى في جوالك، لا يُرفع إلى الموقع.', 'It arrives on WhatsApp as a voice clip with the seed link. The recording stays on your phone; it is never uploaded.')}</p></div>`;
 
     case 'review': return reviewView();
 
-    case 'ask': return head('سؤال واحد') + `<div class="body">
-      <h3 id="sheet-title">هل عملت بـ«${esc(s.title)}»؟</h3>
-      <p class="pre">نويتها في زيارتك السابقة.</p>
-      <div class="ask"><button type="button" class="btn" data-act="did">نعم، الحمد لله</button><button type="button" class="btn ghost" data-act="didnt">ليس بعد</button></div></div>`;
+    case 'ask': return head(tr('سؤال واحد', 'One question')) + `<div class="body">
+      <h3 id="sheet-title">${isEn() ? `Did you do “${esc(s.title)}”?` : `هل عملت بـ«${esc(s.title)}»؟`}</h3>
+      <p class="pre">${tr('نويتها في زيارتك السابقة.', 'You intended it on your last visit.')}</p>
+      <div class="ask"><button type="button" class="btn" data-act="did">${tr('نعم، الحمد لله', 'Yes, alhamdulillah')}</button><button type="button" class="btn ghost" data-act="didnt">${tr('ليس بعد', 'Not yet')}</button></div></div>`;
 
-    case 'notyet': return head('لا بأس') + `<div class="body">
-      <h3 id="sheet-title">البذرة باقية متى أردت</h3>
-      <p class="pre">لا عدّاد ينقطع ولا شيء يفوتك.</p>
-      <div class="actions"><button type="button" class="btn ghost" data-act="close">إغلاق</button></div></div>`;
+    case 'notyet': return head(tr('لا بأس', 'No problem')) + `<div class="body">
+      <h3 id="sheet-title">${tr('البذرة باقية متى أردت', 'The seed is here whenever you want')}</h3>
+      <p class="pre">${tr('لا عدّاد ينقطع ولا شيء يفوتك.', 'No streak to break, nothing to miss.')}</p>
+      <div class="actions"><button type="button" class="btn ghost" data-act="close">${tr('إغلاق', 'Close')}</button></div></div>`;
 
-    case 'medone': return head('تمّ') + `<div class="body"><div class="done">${ICON_DONE}
-      <h3 id="sheet-title">تقبّل الله منك</h3>
-      <p>علّمها الآن لمن تحب.</p></div>
+    case 'medone': return head(tr('تمّ', 'Done')) + `<div class="body"><div class="done">${ICON_DONE}
+      <h3 id="sheet-title">${tr('تقبّل الله منك', 'May Allah accept it from you')}</h3>
+      <p>${tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
       ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
 
-    case 'share': return head(`إرسال بذرة ${pad(cur + 1)}`) + `<div class="body">
-      <h3 id="sheet-title">هكذا تصل بذرتك</h3>
+    case 'share': return head(`${tr('إرسال بذرة', 'Send seed')} ${pad(cur + 1)}`) + `<div class="body">
+      <h3 id="sheet-title">${tr('هكذا تصل بذرتك', 'How your seed arrives')}</h3>
       <div class="card-prev"><h4>${esc(s.title)}</h4>${matn(s)}
-        <div class="base"><span class="mark">${ICON_MARK}سلسلة الأثر</span>${stamp(s)}</div></div>
-      <p class="tiny">يصل النص كاملاً داخل المحادثة مع الرابط.</p>
-      <div class="actions">${wa(cur, 'أرسل بالواتساب')}<button type="button" class="btn ghost" data-act="story">صورة للستوري</button></div>
-      ${greetFor(s, hijriParts(deps.now())) ? `<button type="button" class="btn season" data-act="season">بطاقة «${esc(greetFor(s, hijriParts(deps.now())))}»</button>` : ''}
-      <div class="linkbox"><code id="link">${esc(linkOf(cur))}</code><button type="button" class="btn small ghost" data-act="copy-link">نسخ الرابط</button></div></div>`;
+        <div class="base"><span class="mark">${ICON_MARK}${tr('سلسلة الأثر', 'Athar Chain')}</span>${stamp(s)}</div></div>
+      <p class="tiny">${tr('يصل النص كاملاً داخل المحادثة مع الرابط.', 'The full text arrives in the chat, with the link.')}</p>
+      <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}<button type="button" class="btn ghost" data-act="story">${tr('صورة للستوري', 'Story image')}</button></div>
+      ${greetFor(s, hijriParts(deps.now())) ? `<button type="button" class="btn season" data-act="season">${tr('بطاقة', 'Card:')} «${esc(greetFor(s, hijriParts(deps.now())))}»</button>` : ''}
+      <div class="linkbox"><code id="link">${esc(linkOf(cur))}</code><button type="button" class="btn small ghost" data-act="copy-link">${tr('نسخ الرابط', 'Copy link')}</button></div></div>`;
 
     case 'story': {
       const cards = storyCardsNow(s);
-      return head('صورة للستوري') + `<div class="body">
-      <h3 id="sheet-title">${cards.length > 1 ? `${ar(cards.length)} صور للستوري` : 'صورة للستوري'}</h3>
+      return head(tr('صورة للستوري', 'Story image')) + `<div class="body">
+      <h3 id="sheet-title">${cards.length > 1 ? tr(`${ar(cards.length)} صور للستوري`, `${cards.length} story images`) : tr('صورة للستوري', 'Story image')}</h3>
       <div class="stories" id="stories">${cards.map(storyHtml).join('')}</div>
-      ${cards.length > 1 ? '<div class="actions"><button type="button" class="btn ghost small" data-act="st-prev">السابقة</button><button type="button" class="btn ghost small" data-act="st-next">التالية</button></div>' : ''}
-      <div class="actions"><button type="button" class="btn" data-act="st-send">أرسل الصورة</button><button type="button" class="btn ghost" data-act="st-save">حفظ الصورة</button></div>
+      ${cards.length > 1 ? `<div class="actions"><button type="button" class="btn ghost small" data-act="st-prev">${tr('السابقة', 'Previous')}</button><button type="button" class="btn ghost small" data-act="st-next">${tr('التالية', 'Next')}</button></div>` : ''}
+      <div class="actions"><button type="button" class="btn" data-act="st-send">${tr('أرسل الصورة', 'Send image')}</button><button type="button" class="btn ghost" data-act="st-save">${tr('حفظ الصورة', 'Save image')}</button></div>
       <p class="st-msg" id="st-msg" role="status"></p>
-      <p class="tiny">الرابط مكتوب على الصورة، وكل آية تظهر كاملة في صورتها. <button type="button" class="linkish" data-act="st-share">شارك الرابط وحده</button></p></div>`;
+      <p class="tiny">${tr('الرابط مكتوب على الصورة، وكل آية تظهر كاملة في صورتها.', 'The link is written on the image, and every verse appears in full on its own image.')} <button type="button" class="linkish" data-act="st-share">${tr('شارك الرابط وحده', 'Share the link only')}</button></p></div>`;
     }
   }
   return '';
@@ -157,17 +159,17 @@ function storyCardsNow(seed) {
 /** One review question: the seed's own quiz from the library, then its full text. */
 function reviewView() {
   if (qi >= review.length) {
-    return head('تمّت المراجعة') + `<div class="body center"><div class="done">${ICON_DONE}
-      <h3 id="sheet-title">ثبّتّ ${ar(rightN)} من ${ar(review.length)}</h3>
-      <p>نعيد عليك ما أخطأت فيه بعد ثلاثة أيام، وما أصبت فيه بعد أسبوعين.</p></div>
-      <div class="actions"><button type="button" class="btn" data-act="close">تمام</button></div></div>`;
+    return head(tr('تمّت المراجعة', 'Review done')) + `<div class="body center"><div class="done">${ICON_DONE}
+      <h3 id="sheet-title">${tr(`ثبّتّ ${ar(rightN)} من ${ar(review.length)}`, `You got ${rightN} of ${review.length}`)}</h3>
+      <p>${tr('نعيد عليك ما أخطأت فيه بعد ثلاثة أيام، وما أصبت فيه بعد أسبوعين.', 'We ask again what you missed in three days, and what you got right in two weeks.')}</p></div>
+      <div class="actions"><button type="button" class="btn" data-act="close">${tr('تمام', 'OK')}</button></div></div>`;
   }
   const s = deps.seeds[review[qi]];
-  return head(`مراجعة ${ar(qi + 1)} من ${ar(review.length)}`) + `<div class="body">
+  return head(tr(`مراجعة ${ar(qi + 1)} من ${ar(review.length)}`, `Review ${qi + 1} of ${review.length}`)) + `<div class="body">
     <div class="dots" aria-hidden="true">${review.map((_, k) => `<i class="${k < qi ? 'd' : ''}"></i>`).join('')}</div>
     <p class="pre">${esc(s.title)}</p><h3 id="sheet-title">${esc(s.q)}</h3>
     <div class="q-opts" id="q-opts">${s.opts.map((o, k) => `<button type="button" data-act="answer" data-k="${k}">${esc(o)}</button>`).join('')}</div>
-    <div id="q-after" hidden>${textBlock(s, true)}<div class="actions"><button type="button" class="btn" data-act="q-next">${qi + 1 < review.length ? 'التالية' : 'النتيجة'}</button></div></div></div>`;
+    <div id="q-after" hidden>${textBlock(s, true)}<div class="actions"><button type="button" class="btn" data-act="q-next">${qi + 1 < review.length ? tr('التالية', 'Next') : tr('النتيجة', 'Result')}</button></div></div></div>`;
 }
 
 /** Start a review of the seeds due today (at most three). */
@@ -225,11 +227,11 @@ function show(step) {
 
 /** Hand my recording to the phone's share sheet with the link; save it where that is refused. */
 async function sendVoice(file) {
-  const s = deps.seeds[cur], text = `${s.title} · سلسلة الأثر 🌱\n${linkOf(cur)}`;
+  const s = deps.seeds[cur], text = `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')} 🌱\n${linkOf(cur)}`;
   passed(cur);
   const how = await shareImage(file, text, navigator, f => saveFile(f, URL.createObjectURL(f)));
-  if (how === 'saved') { copyText(linkOf(cur), document.createElement('button')); return 'حُفظ التسجيل في جهازك ونُسخ الرابط. أرسلهما معاً.'; }
-  return how === 'shared' ? 'وصلت، جزاك الله خيراً.' : '';
+  if (how === 'saved') { copyText(linkOf(cur), document.createElement('button')); return tr('حُفظ التسجيل في جهازك ونُسخ الرابط. أرسلهما معاً.', 'The recording is saved and the link copied. Send them together.'); }
+  return how === 'shared' ? tr('وصلت، جزاك الله خيراً.', 'Sent. May Allah reward you.') : '';
 }
 
 export function openSheet(seedIndex, step) {
@@ -274,7 +276,7 @@ function onClick(e) {
     case 'when': picked = Number(b.dataset.k); b.parentElement.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return;
     case 'pledge-remind': {
       deps.store.pledge(cur);
-      b.disabled = true; b.textContent = 'لحظة…';
+      b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
       const seed = cur, at = choices[picked]?.at;
       return void enablePush(deps.backend, deps.store)
         .then(on => (on && at ? deps.backend.remind(seed + 1, at) : false))
@@ -282,9 +284,9 @@ function onClick(e) {
     }
     case 'wird': {
       const r = deps.store.toggleWird(cur);
-      if (r === null) { $('wird-msg').textContent = 'وِردك فيه ثلاث بذور. أزل واحدة منها أولاً.'; return; }
-      b.textContent = r ? 'في وِردك اليومي · إزالة' : 'أضفها إلى وِردي اليومي';
-      $('wird-msg').textContent = r ? 'أُضيفت. تجدها كل يوم في أعلى الصفحة الرئيسية.' : 'أُزيلت من وِردك.';
+      if (r === null) { $('wird-msg').textContent = tr('وِردك فيه ثلاث بذور. أزل واحدة منها أولاً.', 'Your wird has three seeds. Remove one first.'); return; }
+      b.textContent = r ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird');
+      $('wird-msg').textContent = r ? tr('أُضيفت. تجدها كل يوم في أعلى الصفحة الرئيسية.', 'Added. You will find it every day at the top of the home page.') : tr('أُزيلت من وِردك.', 'Removed from your wird.');
       return onChange();
     }
     case 'pick-city': deps.setCity(b.dataset.name); return closeSheet();
@@ -308,18 +310,18 @@ function onClick(e) {
     }
     case 'st-send': case 'st-save': {
       const k = storyNow(), made = stories[k], msg = $('st-msg');
-      if (!made) { msg.textContent = 'الصورة تُجهَّز، لحظة ثم أعد الضغط.'; return; }
+      if (!made) { msg.textContent = tr('الصورة تُجهَّز، لحظة ثم أعد الضغط.', 'The image is being prepared; tap again in a moment.'); return; }
       const file = new File([made.blob], `athar-${String(cur + 1).padStart(2, '0')}${stories.length > 1 ? `-${k + 1}` : ''}.png`, { type: 'image/png' });
       const save = f => saveFile(f, made.url);
       passed(cur);
       if (act === 'st-save') { save(file); msg.textContent = SAVED; return; }
-      return void shareImage(file, `${s.title} · سلسلة الأثر\n${linkOf(cur)}`, navigator, save)
+      return void shareImage(file, `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')}\n${linkOf(cur)}`, navigator, save)
         .then(how => { msg.textContent = how === 'saved' ? SAVED : ''; });
     }
     case 'st-share': {
-      const data = { title: s.title, text: `${s.title} · سلسلة الأثر`, url: linkOf(cur) };
+      const data = { title: s.title, text: `${s.title} · ${tr('سلسلة الأثر', 'Athar Chain')}`, url: linkOf(cur) };
       passed(cur);
-      return void shareLink(data, navigator, url => copyText(url, b, 'نُسخ الرابط'));
+      return void shareLink(data, navigator, url => copyText(url, b, tr('نُسخ الرابط', 'Link copied')));
     }
     default: return show(act);          // 'share', 'story'
   }

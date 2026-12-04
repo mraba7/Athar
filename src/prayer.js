@@ -2,6 +2,7 @@
 // Arabia (Fajr 18.5°, Isha 90 minutes after Maghrib, 120 in Ramadan); Muslim World League
 // elsewhere (18° / 17°). Asr by the shadow equal to the object. No DOM here.
 // The sun position follows the method published by PrayTimes.org.
+import { lang } from './i18n.js';
 
 const D2R = Math.PI / 180;
 const sin = d => Math.sin(d * D2R), cos = d => Math.cos(d * D2R), tan = d => Math.tan(d * D2R);
@@ -78,4 +79,5 @@ export function currentPrayer(T, date) {
   return cur;
 }
 
-export const PRAYER_NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+export const PRAYER_NAMES = lang === 'en' ? { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' }
+  : { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };

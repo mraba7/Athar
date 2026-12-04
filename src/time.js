@@ -1,5 +1,6 @@
 // Which seeds fit a moment: slot of the day, weekday, Hijri season. Pure: callers pass the clock in.
-import { SLOT_LABELS, DAY_NAMES, timeBadge } from './seeds.js';
+import { SLOT_LABELS, DAY_NAMES, timeBadge, seasonLabel } from './seeds.js';
+import { tr } from './i18n.js';
 
 export { timeBadge };
 export const DAYS = DAY_NAMES;
@@ -47,8 +48,8 @@ export function timely(seeds, ctx, dayNum, hijri) {
   const add = (i, why, fb = false) => { if (!seen.has(i)) { seen.add(i); main.push({ i, why, fb }); } };
   const idx = seeds.map((s, i) => i);
 
-  if (!ctx.sim) idx.forEach(i => { if (seeds[i].season && inSeason(seeds[i], hijri)) add(i, seeds[i].season); });
-  idx.forEach(i => { const s = seeds[i]; if (s.days?.includes(ctx.day) && s.when.includes(ctx.slot)) add(i, `يوم ${DAYS[ctx.day]}`); });
+  if (!ctx.sim) idx.forEach(i => { if (seeds[i].season && inSeason(seeds[i], hijri)) add(i, seasonLabel(seeds[i].season)); });
+  idx.forEach(i => { const s = seeds[i]; if (s.days?.includes(ctx.day) && s.when.includes(ctx.slot)) add(i, tr(`يوم ${DAYS[ctx.day]}`, DAYS[ctx.day])); });
 
   const inSlot = idx.filter(i => { const s = seeds[i]; return !s.days && !s.season && s.when?.includes(ctx.slot); });
   const r = inSlot.length ? dayNum % inSlot.length : 0;
@@ -56,12 +57,12 @@ export function timely(seeds, ctx, dayNum, hijri) {
 
   if (!main.length) {
     const general = idx.filter(i => i > 0 && !seeds[i].when && !seeds[i].days && !seeds[i].season);
-    add(general[dayNum % general.length], 'في أي وقت', true);
+    add(general[dayNum % general.length], tr('في أي وقت', 'Any time'), true);
   }
 
   const next = (ctx.day + 1) % 7;
   const tomorrow = EVENING.includes(ctx.slot)
-    ? idx.filter(i => seeds[i].days?.includes(next)).map(i => ({ i, why: `غداً ${DAYS[next]}` }))
+    ? idx.filter(i => seeds[i].days?.includes(next)).map(i => ({ i, why: tr(`غداً ${DAYS[next]}`, `Tomorrow, ${DAYS[next]}`) }))
     : [];
   return { main, tomorrow };
 }
@@ -84,16 +85,16 @@ export function ctxAt(date, place, prayerTimes, prayerSlot) {
  * → [{ label, at }] with `at` a Date.
  */
 export function reminderChoices(now, T, names) {
-  const out = [{ label: 'بعد ساعة', at: new Date(now.getTime() + 36e5) }];
+  const out = [{ label: tr('بعد ساعة', 'In an hour'), at: new Date(now.getTime() + 36e5) }];
   if (T) {
     for (const k of ['dhuhr', 'asr', 'maghrib', 'isha']) {
       const at = new Date(T[k].getTime() + 20 * 6e4);
-      if (at - now > 90 * 6e4 && out.length < 3) out.push({ label: `بعد ${names[k]}`, at });
+      if (at - now > 90 * 6e4 && out.length < 3) out.push({ label: tr(`بعد ${names[k]}`, `After ${names[k]}`), at });
     }
   } else {
     const at3 = new Date(now.getTime() + 3 * 36e5), nine = new Date(now); nine.setHours(21, 0, 0, 0);
-    out.push({ label: 'بعد ٣ ساعات', at: at3 });
-    if (nine - at3 > 36e5) out.push({ label: 'الساعة ٩ مساءً', at: nine });
+    out.push({ label: tr('بعد ٣ ساعات', 'In 3 hours'), at: at3 });
+    if (nine - at3 > 36e5) out.push({ label: tr('الساعة ٩ مساءً', 'At 9 pm'), at: nine });
   }
   return out;
 }

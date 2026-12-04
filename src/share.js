@@ -1,4 +1,5 @@
 // Links, the WhatsApp message and the story-image model for one seed. No DOM here.
+import { isEn } from './i18n.js';
 import { ar } from './util.js';
 import { isQ, srcLabel, ayahRef } from './seeds.js';
 
@@ -23,6 +24,10 @@ export function waText(seed, link) {
   const body = isQ(seed)
     ? `﴿${seed.text}﴾ ${ayahRef(seed)}`
     : `${seed.text}\n${seed.nar} · ${srcLabel(seed)}`;
+  if (isEn()) {
+    const t = seed.en?.tr ? `\n\n“${seed.en.tr}” (${seed.en.trBy})` : '';
+    return `A seed from Athar Chain 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}${link.includes('?') ? '&' : '?'}lang=en`;
+  }
   return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\nاعمل بها ثم أكّد من هنا:\n${link}`;
 }
 
