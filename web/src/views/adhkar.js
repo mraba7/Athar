@@ -5,7 +5,7 @@ import { tr, isEn } from '../i18n.js';
 import { ar, esc } from '../util.js';
 import { ADHKAR_KEYS, ADHKAR_SEED, adhkarNow, createAdhkarStore, tapStep, nextAdhkar } from '../adhkar.js';
 import { trBlock, copyText, ICON_WA } from './parts.js';
-import { shareLink, SITE } from '../share.js';
+import { shareLink, SITE, waHref, linkOf } from '../share.js';
 
 let LISTS = null;                         // web/data/adhkar.json, once loaded
 export const setAdhkar = x => { LISTS = Array.isArray(x) ? x : null; };
@@ -34,7 +34,7 @@ export function renderAdhkarStrip(root, deps) {
 const words = t => String(t).split(/\s+/).filter(Boolean);
 const wordSpans = t => words(t).map(w => `<span class="w">${esc(w)}</span>`).join(' ');
 
-function itemHtml(it) {
+function itemHtml(it, seeds) {
   const how = it.how ? `<p class="fx-how">${esc(isEn() ? it.howEn : it.how)}</p>` : '';
   const arAttr = isEn() ? ' lang="ar" dir="rtl"' : '';
   let body;
@@ -50,7 +50,10 @@ function itemHtml(it) {
   }
   const src = isEn() ? (it.srcEn || it.src) : it.src, grade = isEn() ? (it.gradeEn || it.grade) : it.grade;
   const link = it.enc ? ` · <a class="src-link" href="https://hadeethenc.com/${isEn() ? 'en' : 'ar'}/browse/hadith/${it.enc}" target="_blank" rel="noopener">${tr('المصدر', 'Source')}</a>` : '';
-  return how + body + `<p class="fx-src">${esc(src)} · <b>${esc(grade)}</b>${link}</p>`;
+  // The same words are a seed in the library: send that seed, and whoever acts on it grows a leaf.
+  const sd = it.seed && seeds?.[it.seed - 1];
+  const seedLink = sd ? `<a class="fx-seed" data-wa="${it.seed - 1}" href="${waHref(sd, linkOf(it.seed - 1))}" target="_blank" rel="noopener">${ICON_WA}<span>${tr('بذرة', 'Seed')} · <b>${tr('أرسلها', 'Send')}</b></span></a>` : '';
+  return { html: how + body + `<p class="fx-src">${esc(src)} · <b>${esc(grade)}</b>${link}</p>`, seedLink };
 }
 
 /** Colour the first part of the words, the ring, the dots and the number for count n of want. */
@@ -109,14 +112,14 @@ export function renderAdhkar(el, deps, k, enter = false) {
   if (!c) { el.innerHTML = `<div class="fx">${close}<p class="fx-src">${tr('جارٍ التحميل…', 'Loading…')}</p></div>`; return; }
   const date = deps.now(), p = st().get(k, deps.place, date), all = c.items.length, title = esc(isEn() ? c.titleEn : c.title);
   if (p.i >= all) { el.innerHTML = doneHtml(c, deps, date, close, title); return; }
-  const it = c.items[p.i], want = it.n;
+  const it = c.items[p.i], want = it.n, ih = itemHtml(it, deps.seeds);
   const segs = c.items.map((_, j) => `<i class="${j === p.i ? 'cur' : ''}"><b style="width:${j < p.i ? 100 : 0}%"></b></i>`).join('');
   const dots = want > 1 && want <= 10 ? `<span class="fx-dots" aria-hidden="true">${Array.from({ length: want }, () => '<i></i>').join('')}</span>` : '';
   el.innerHTML = `<div class="fx" role="dialog" aria-modal="true" aria-label="${title}">
     <svg class="fx-ring" aria-hidden="true"><rect class="bg" x="2" y="2" rx="30" pathLength="100"/><rect class="fg" x="2" y="2" rx="30" pathLength="100"/></svg>
     <div class="fx-segs" aria-hidden="true">${segs}</div>
-    <div class="fx-head">${close}<span><b>${title}</b> · ${ar(p.i + 1)} ${tr('من', 'of')} ${ar(all)}</span></div>
-    <div class="fx-text ${enter ? 'in' : ''}">${itemHtml(it)}</div>
+    <div class="fx-head">${close}<span><b>${title}</b> · ${ar(p.i + 1)} ${tr('من', 'of')} ${ar(all)}</span>${ih.seedLink}</div>
+    <div class="fx-text ${enter ? 'in' : ''}">${ih.html}</div>
     <button type="button" class="fx-count" id="adh-tap">
       ${want === 1 ? `<span class="fx-one">${tr('اضغط في أي مكان إذا قلتها', 'Tap anywhere once said')}</span>` : `<b id="adh-n">${ar(p.n)}</b><span class="fx-of">${tr('من', 'of')} ${times(want)}</span>${dots}`}</button>
     <div class="fx-nav"><button type="button" class="linkish" data-adh-prev ${p.i ? '' : 'hidden'}>${isEn() ? '← Back' : 'السابق →'}</button>
@@ -153,8 +156,13 @@ export function bindAdhkar(el, deps, current, rerender, openRem) {
     try { navigator.vibrate?.(40); } catch { /* not on this phone */ }
     const fl = el.querySelector('.fx-flash'); fl?.classList.add('on');
     el.querySelector('.fx-text')?.classList.add('out');
+    // Saying a dhikr that is a library seed is acting on that seed: it counts, and shows as done.
+    const sd = c.items[p.i].seed;
+    if (sd && deps.seeds[sd - 1] && !deps.store.doneToday().has(sd - 1)) {
+      deps.store.markDone(sd - 1); deps.backend.mark(sd, 1); deps.backend.act(sd, 1);
+    }
     if (s.step === 'done') {
-      st().markDone(k, now());
+      if (st().markDone(k, now())) deps.store.addDeed();   // a whole list: one more root for my tree
       if (deps.store.received()[ADHKAR_SEED[k]] != null) deps.backend.mark(ADHKAR_SEED[k], 1);   // it reached me by a link
     }
     setTimeout(() => { busy = false; go(k, s.i, s.n, true); }, s.step === 'done' ? 520 : 360);

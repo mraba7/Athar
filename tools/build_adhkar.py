@@ -156,12 +156,43 @@ def cut(text, a, b):
     return re.sub('[\u200b-\u200f]', '', text[at[i]:end]).strip('«» ')
 
 
+def norm_words(t):
+    t = bare(t)[0].translate(str.maketrans('أإآىة', 'ااايه'))
+    return ' '.join(re.sub(r'[^\u0621-\u064A ]', ' ', t).split())
+
+
+def seed_of(key, it, seeds):
+    """The library seed that is this very dhikr (1-based), so saying it counts as acting on it."""
+    hits = []
+    for n, s in enumerate(seeds, 1):
+        if it['t'] == 'q':
+            mine = {v['k'] for v in it['verses'] if 'k' in v}
+            if s.get('verses'):
+                su = {'البقرة': 2, 'الإخلاص': 112}[s['verses']['sura']]
+                theirs = {f"{su}:{v['n']}" for v in s['verses']['items']}
+            else:
+                theirs = {s['ref'][1:]} if s['ref'].startswith('Q') else set()
+            if mine and mine == theirs: hits.append(n)
+        elif it['t'] == 'h':
+            a = norm_words(it['text'])
+            if len(a.replace(' ', '')) >= 15 and a in norm_words(s['text']): hits.append(n)
+    if len(hits) > 1:   # the same words in two seeds: after prayer, the one about the prayer
+        pick = [n for n in hits if ('الصلاة' in seeds[n - 1]['title']) == (key == 'prayer')]
+        hits = pick or hits
+        same = [n for n in hits if (seeds[n - 1].get('act') or {}).get('n') == it['n']]   # said as many times
+        hits = same or hits
+        when = [n for n in hits if any(w in seeds[n - 1]['title'] for w in ('صباح', 'مساء'))]
+        hits = (when if key in ('morning', 'evening') else []) or hits
+    return hits[0] if hits else None
+
+
 def build():
     src = json.load(open(SRC, encoding='utf-8'))
     enc, enq = src['enc'], src['en_quran']
     qpc = json.load(open(os.path.join(HERE, 'qpc_hafs.json'), encoding='utf-8'))
     bukhari = {h['idInBook']: h['arabic'] for h in json.load(open(P + 'bukhari.json', encoding='utf-8'))['hadiths']}
     for k, e in enc.items(): assert e['grade'] in GRADES, f'{k}: grade {e["grade"]}'
+    seeds = json.load(open(os.path.join(ROOT, 'web', 'data', 'seeds.json'), encoding='utf-8'))
 
     def verses(keys):
         out = []
@@ -205,6 +236,8 @@ def build():
                 assert 'آية الكرسي' in bare(bukhari[no])[0], 'Ayat al-Kursi not in this hadith'
                 it = {'t': 'q', 'verses': verses(keys), 'n': n, 'src': 'رواه البخاري', 'grade': 'صحيح', 'srcEn': 'Narrated by Al-Bukhari', 'gradeEn': 'Sahih', 'bukhari': no}
             if how: it['how'], it['howEn'] = how
+            sd = seed_of(key, it, seeds)
+            if sd: it['seed'] = sd
             items.append(it)
         fk, fa, fb, about, about_en = FADL[key]
         fadl = {'text': cut(enc[fk]['ar'], fa, fb), 'about': about, 'aboutEn': about_en, **from_enc(fk)}
@@ -215,7 +248,7 @@ def build():
         print('==', c['title'], len(c['items']))
         for it in c['items']:
             t = it.get('text') or ' '.join(v.get('text', '') for v in it['verses'])
-            print(f"  ×{it['n']}  {t[:90]}  | {it.get('src')} · {it.get('grade')}")
+            print(f"  ×{it['n']}  {t[:60]}  | {it.get('src')} · {it.get('grade')}" + (f"  → seed {it['seed']} {seeds[it['seed'] - 1]['title']}" if it.get('seed') else ''))
 
 
 if __name__ == '__main__':

@@ -742,3 +742,16 @@ body.fx-open { overflow: hidden; }
 @keyframes sway { 50% { transform: rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .strip.bare .sprout { animation: none; } }
 #v-now .col.home > * + * { margin-top: 6px; }
+/* a dhikr that is also a library seed */
+.fx-seed { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--leaf) 40%, var(--line)); background: color-mix(in srgb, var(--leaf) 7%, var(--surface)); color: var(--ink); text-decoration: none; font-size: .86rem; }
+.fx-seed svg { width: 18px; height: 18px; color: var(--leaf); flex: none; }
+.fx-seed b { color: var(--leaf); }
+/* the door to the adhkar in the library */
+.adh-door { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r, 18px); background: var(--surface); color: var(--ink); text-decoration: none; }
+.adh-door[hidden] { display: none; }
+.adh-door .ad-i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--leaf) 12%, var(--surface)); font-size: 1.3rem; flex: none; }
+.adh-door .ad-t { flex: 1; display: grid; line-height: 1.45; min-width: 0; }
+.adh-door .ad-t span { font-size: .84rem; color: var(--muted); }
+.adh-door .ad-go { color: var(--leaf); font-size: 1.4rem; font-weight: 600; }
+.fx-head .fx-seed { margin-inline-start: auto; align-self: center; min-height: 36px; padding: 4px 12px; font-size: .8rem; }
+.adh-door .ad-i svg { width: 28px; height: 28px; }

@@ -57,3 +57,12 @@ test('progress is kept for the day, and after-prayer starts over with each praye
   s.set('sleep', 4, 0, place, new Date('2026-12-05T23:30:00+03:00'));
   assert.deepEqual(s.get('sleep', place, new Date('2026-12-06T00:40:00+03:00')), { i: 4, n: 0 });
 });
+
+test('a dhikr that is also a library seed points to it', () => {
+  const S = JSON.parse(readFileSync(new URL('../web/data/seeds.json', import.meta.url)));
+  const linked = A.flatMap(c => c.items).filter(it => it.seed);
+  assert.ok(linked.length >= 8);
+  for (const it of linked) assert.ok(S[it.seed - 1], `seed ${it.seed}`);
+  const t = n => S[n - 1].title;
+  assert.equal(t(A.find(c => c.k === 'sleep').items.find(it => it.verses?.[0]?.k === '2:285').seed), 'خواتيم سورة البقرة');
+});
