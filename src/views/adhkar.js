@@ -3,7 +3,7 @@
 // edge of the screen fills like a ring, and a swipe moves between adhkar.
 import { tr, isEn } from '../i18n.js';
 import { ar, esc } from '../util.js';
-import { ADHKAR_KEYS, adhkarNow, createAdhkarStore, tapStep } from '../adhkar.js';
+import { ADHKAR_KEYS, ADHKAR_SEED, adhkarNow, createAdhkarStore, tapStep, nextAdhkar } from '../adhkar.js';
 import { trBlock, copyText } from './parts.js';
 import { shareLink, SITE } from '../share.js';
 
@@ -12,7 +12,7 @@ export const setAdhkar = x => { LISTS = Array.isArray(x) ? x : null; };
 export const adhkarReady = () => !!LISTS;
 const listOf = k => LISTS?.find(c => c.k === k);
 let store = null;
-const st = () => (store ??= createAdhkarStore());
+export const st = () => (store ??= createAdhkarStore());
 
 const times = n => (isEn() ? (n === 1 ? 'Once' : `${n} times`)
   : n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : n <= 10 ? `${ar(n)} مرات` : `${ar(n)} مرة`);
@@ -72,21 +72,41 @@ function sizeRing(el) {
   svg.querySelectorAll('rect').forEach(x => { x.setAttribute('width', Math.max(0, r.width - 4)); x.setAttribute('height', Math.max(0, r.height - 4)); });
 }
 
+const WEEK_AR = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'], WEEK_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const clockOf = (d, tz) => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d); } catch { return ''; } };
+const SPROUT = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="halo" cx="50" cy="50" r="44"/><circle class="ring" cx="50" cy="50" r="46" pathLength="100"/>
+  <path class="stem" d="M50 76V46"/><path class="l1" d="M50 52C35 52 30 42 30 32c13 0 20 7 20 20z"/><path class="l2" d="M50 58c12 0 19-7 19-17-12 0-19 7-19 17z"/></svg>`;
+
+/** The screen once a list is done: a sprout, its virtue from the hadith, my days, what comes next. */
+function doneHtml(c, deps, date, close, title) {
+  const f = c.fadl, wk = st().week(c.k, date), rem = st().rem();
+  const virtue = f ? `<section class="dn-fadl"><p class="lbl">${tr('من فضلها', 'Its virtue')}</p>
+    <q lang="ar" dir="rtl">${esc(f.text)}</q>
+    <p class="dn-s">${esc(isEn() ? f.aboutEn : f.about)} · ${esc(isEn() ? (f.srcEn || f.src) : f.src)} · <b>${esc(isEn() ? (f.gradeEn || f.grade) : f.grade)}</b></p></section>` : '';
+  const run = wk.run, runTxt = run <= 1 ? '' : isEn() ? `${run} days in a row` : run === 2 ? 'يومين متتاليين' : run <= 10 ? `${ar(run)} أيام متتالية` : `${ar(run)} يومًا متتاليًا`;
+  const streak = `<section class="dn-streak"><p class="dn-st">${runTxt ? `${tr('أتممت', 'Done')} ${esc(isEn() ? c.titleEn.toLowerCase() : c.title)} <span>${runTxt}</span>` : tr('بداية جميلة، ونلقاك غدًا.', 'A good start. See you tomorrow.')}</p>
+    <div class="dn-week" aria-label="${tr('آخر سبعة أيام', 'The last seven days')}">${wk.days.map((d, j) => `<i class="${d.on ? 'on' : ''} ${j === 6 ? 'tdy' : ''}">${(isEn() ? WEEK_EN : WEEK_AR)[d.date.getDay()]}</i>`).join('')}</div>
+    <p class="dn-priv">${tr('تُحفظ في جوالك فقط، ولا يراها غيرك.', 'Kept on your phone only. Nobody else sees it.')}</p></section>`;
+  const nx = c.k === 'prayer' ? null : nextAdhkar(c.k, deps.place, date, rem);
+  const nl = nx && listOf(nx.k);
+  const icon = nx?.k === 'morning' ? '☀' : '☾';
+  const next = nl ? `<section class="dn-next"><span class="dn-moon ${nx.k}" aria-hidden="true">${icon}</span><div class="dt"><small>${tr('التالي', 'Next')}</small><b>${esc(isEn() ? nl.titleEn : nl.title)}</b><span>${clockOf(nx.at, deps.place?.tz)}${rem[nx.k]?.on && rem[nx.k].at !== 'auto' ? '' : ` ${tr('تقريبًا', 'or so')}`}</span></div>
+    <button type="button" class="dn-bell" data-adh-rem aria-pressed="${!!rem[nx.k]?.on}">${rem[nx.k]?.on ? tr('مفعّل ✓', 'On ✓') : tr('ذكّرني', 'Remind me')}</button></section>` : '';
+  return `<div class="fx dn" role="dialog" aria-modal="true" aria-label="${title}">${close}
+    <div class="dn-hero">${SPROUT}</div>
+    <h1>${isEn() ? `${title}: done` : `تمّت ${title}`}</h1><p class="dn-sub">${tr('تقبّل الله منك.', 'May Allah accept it from you.')}</p>
+    ${virtue}${streak}${next}
+    <section class="dn-share"><button type="button" class="btn" data-adh-share>${tr('أرسلها لغيرك 🌱', 'Send it to someone 🌱')}</button><p>${tr('إذا أتمّها أحد عن طريقك، نبتت ورقة في شجرتك.', 'If someone finishes it through you, a leaf grows on your tree.')}</p></section>
+    <button type="button" class="linkish dn-again" data-adh-again>${tr('ابدأ من جديد', 'Start again')}</button></div>`;
+}
+
 /** «وضع التركيز» for one list. `enter` slides the dhikr in. */
 export function renderAdhkar(el, deps, k, enter = false) {
   document.body.classList.add('fx-open');
   const c = listOf(k), close = `<button type="button" class="fx-x" data-adh-close aria-label="${tr('إغلاق', 'Close')}">✕</button>`;
   if (!c) { el.innerHTML = `<div class="fx">${close}<p class="fx-src">${tr('جارٍ التحميل…', 'Loading…')}</p></div>`; return; }
   const date = deps.now(), p = st().get(k, deps.place, date), all = c.items.length, title = esc(isEn() ? c.titleEn : c.title);
-  if (p.i >= all) {
-    const others = ADHKAR_KEYS.filter(x => x !== k).map(x => `<a class="chip" href="#adhkar/${x}">${esc(isEn() ? listOf(x).shortEn : listOf(x).short)}</a>`).join('');
-    el.innerHTML = `<div class="fx fx-done" role="dialog" aria-modal="true" aria-label="${title}">${close}
-      <span class="adh-tick" aria-hidden="true">✓</span><h1>${isEn() ? `${title}: done` : `تمّت ${title}`}</h1><p>${tr('تقبّل الله منك.', 'May Allah accept it from you.')}</p>
-      <button type="button" class="btn" data-adh-share>${tr('أرسلها لغيرك', 'Send it to someone')}</button>
-      <button type="button" class="linkish" data-adh-again>${tr('ابدأ من جديد', 'Start again')}</button>
-      <div class="chips fx-others">${others}</div></div>`;
-    return;
-  }
+  if (p.i >= all) { el.innerHTML = doneHtml(c, deps, date, close, title); return; }
   const it = c.items[p.i], want = it.n;
   const segs = c.items.map((_, j) => `<i class="${j === p.i ? 'cur' : ''}"><b style="width:${j < p.i ? 100 : 0}%"></b></i>`).join('');
   const dots = want > 1 && want <= 10 ? `<span class="fx-dots" aria-hidden="true">${Array.from({ length: want }, () => '<i></i>').join('')}</span>` : '';
@@ -110,7 +130,7 @@ export function renderAdhkar(el, deps, k, enter = false) {
 export const closeAdhkar = () => document.body.classList.remove('fx-open');
 
 /** Taps anywhere count, except on links and buttons; a swipe moves between adhkar. */
-export function bindAdhkar(el, deps, current, rerender) {
+export function bindAdhkar(el, deps, current, rerender, openRem) {
   let busy = false, sx = null, sy = null;
   const now = () => deps.now();
   const go = (k, i, n, enter) => { st().set(k, i, n, deps.place, now()); rerender(enter); };
@@ -131,7 +151,11 @@ export function bindAdhkar(el, deps, current, rerender) {
     try { navigator.vibrate?.(40); } catch { /* not on this phone */ }
     const fl = el.querySelector('.fx-flash'); fl?.classList.add('on');
     el.querySelector('.fx-text')?.classList.add('out');
-    setTimeout(() => { busy = false; go(k, s.i, s.n, true); }, 360);
+    if (s.step === 'done') {
+      st().markDone(k, now());
+      if (deps.store.received()[ADHKAR_SEED[k]] != null) deps.backend.mark(ADHKAR_SEED[k], 1);   // it reached me by a link
+    }
+    setTimeout(() => { busy = false; go(k, s.i, s.n, true); }, s.step === 'done' ? 520 : 360);
   };
   el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
   el.addEventListener('click', e => {
@@ -142,9 +166,15 @@ export function bindAdhkar(el, deps, current, rerender) {
     if (e.target.closest('[data-adh-prev]')) return move(-1);
     const sh = e.target.closest('[data-adh-share]');
     if (sh) {
-      const url = `https://${SITE}/#adhkar/${k}`;
-      return void shareLink({ title: isEn() ? c.titleEn : c.title, text: tr(`${c.title} مع عدّاد 🌱`, `${c.titleEn} with a counter 🌱`), url }, navigator, u => copyText(u, sh, tr('نُسخ الرابط', 'Link copied')));
+      // With my code, so whoever finishes it through me becomes a leaf on my tree.
+      sh.disabled = true;
+      return void deps.backend.code().then(code => {
+        sh.disabled = false;
+        const url = `https://${SITE}/${code ? `?c=${encodeURIComponent(code)}` : ''}#adhkar/${k}`;
+        return shareLink({ title: isEn() ? c.titleEn : c.title, text: tr(`${c.title} مع عدّاد 🌱`, `${c.titleEn} with a counter 🌱`), url }, navigator, u => copyText(u, sh, tr('نُسخ الرابط', 'Link copied')));
+      });
     }
+    if (e.target.closest('[data-adh-rem]')) return void openRem?.();
     // A swipe is not a tap. In Arabic the next dhikr comes from the left, in English from the right.
     if (sx != null && Math.abs(e.clientX - sx) > 60 && Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy)) {
       const d = e.clientX - sx > 0 ? 1 : -1; sx = null; return move(isEn() ? -d : d);

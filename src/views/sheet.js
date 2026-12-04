@@ -8,6 +8,8 @@ import { prayerTimes, prayerSlot, PRAYER_NAMES } from '../prayer.js';
 import { SA_CITIES, cityLabel } from '../place.js';
 import { canPush, enablePush } from '../push.js';
 import { DAILY, dailyItems } from '../daily.js';
+import { adhkarAt, adhkarItems } from '../adhkar.js';
+import { st as adhkarStore } from './adhkar.js';
 import { qrSvg, printCard } from '../print.js';
 import { isIOS, installed } from '../install.js';
 import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
@@ -185,6 +187,33 @@ function view(step) {
         <span class="pc-f">🌱 ${tr('سلسلة الأثر', 'Daily Athar')}</span>
       </div>
       <div class="actions"><button type="button" class="btn" data-act="print-now">${tr('اطبعها أو احفظها PDF', 'Print or save as PDF')}</button></div></div>`;
+    }
+
+    case 'adhkar-rem': {
+      const rem = adhkarStore().rem(), able = canPush(deps.backend), noon = new Date(deps.now()); noon.setHours(12, 0, 0, 0);
+      const clock = d => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit' }).format(d); } catch { return ''; } };
+      const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const names = { morning: tr('أذكار الصباح', 'Morning adhkar'), evening: tr('أذكار المساء', 'Evening adhkar'), sleep: tr('أذكار النوم', 'Before sleep') };
+      const why = !able && isIOS() && !installed()
+        ? tr('في الآيفون تشتغل التذكيرات بعد ما تضيف الموقع لشاشتك الرئيسية: زر المشاركة ← «إضافة إلى الشاشة الرئيسية». بعدها افتحه من الشاشة وارجع هنا.', 'On iPhone, reminders work once the site is on your home screen: Share → “Add to Home Screen”. Then open it from there and come back here.')
+        : !able ? tr('هذا المتصفح ما يدعم الإشعارات.', 'This browser does not support notifications.') : '';
+      const row = k => {
+        const r = rem[k], auto = adhkarAt(k, noon, deps.place), mine = r.at !== 'auto';
+        return `<div class="rem-row" data-k="${k}"><label class="tog"><span>${names[k]}</span><input type="checkbox" class="sw" data-rem-on ${r.on ? 'checked' : ''} ${able ? '' : 'disabled'}></label>
+          <div class="rem-time" ${r.on ? '' : 'hidden'}>
+            <label class="rem-opt"><input type="radio" name="at-${k}" value="auto" ${mine ? '' : 'checked'}><span>${deps.place ? tr('على مواقيت الصلاة', 'By prayer times') : tr('تلقائي', 'Automatic')} <i>${clock(auto)}</i></span></label>
+            <label class="rem-opt"><input type="radio" name="at-${k}" value="pick" ${mine ? 'checked' : ''}><span>${tr('وقت أختاره', 'A time I choose')}</span>
+              <input type="time" class="rem-at" value="${mine ? r.at : hhmm(auto)}" aria-label="${tr('الوقت', 'Time')} ${names[k]}"></label></div></div>`;
+      };
+      return head(tr('تذكير الأذكار', 'Adhkar reminders')) + `<div class="body">
+      <h3 id="sheet-title">${tr('ذكّرني بالأذكار في وقتها', 'Remind me of the adhkar on time')}</h3>
+      <p class="pre">${tr('إشعار يفتح لك الأذكار مباشرة. اختر الوقت اللي يناسبك، وأوقفه متى ما بغيت.', 'A notification that opens the adhkar straight away. Pick the time that suits you; stop it any time.')}</p>
+      ${why ? `<p class="note">${why}</p>` : ''}
+      <div class="toggles">${['morning', 'evening', 'sleep'].map(row).join('')}
+        <div class="rem-row" data-k="prayer"><label class="tog"><span>${tr('الأذكار بعد كل صلاة', 'After each prayer')}</span><input type="checkbox" class="sw" data-rem-on ${rem.prayer.on ? 'checked' : ''} ${able && deps.place ? '' : 'disabled'}></label>
+          <p class="tiny rem-note">${deps.place ? tr('بعد الأذان بنصف ساعة تقريبًا، خمس مرات في اليوم.', 'About half an hour after each adhan, five times a day.') : tr('يحتاج مدينتك لمعرفة أوقات الصلاة.', 'Needs your city to know the prayer times.')}</p></div></div>
+      <div class="actions"><button type="button" class="btn" data-act="adhkar-rem-save" ${able ? '' : 'disabled'}>${tr('حفظ', 'Save')}</button></div>
+      <p class="tiny center" id="rem-msg" role="status"></p></div>`;
     }
 
     case 'daily': {
@@ -430,6 +459,25 @@ function onClick(e) {
     }
     case 'pmine': case 'pall': printMine = act === 'pmine'; return show('print');
     case 'print-now': passed(cur); return printCard($('pcard'));
+    case 'adhkar-rem-save': {
+      const rem = adhkarStore().rem();
+      $('sheet').querySelectorAll('.rem-row').forEach(r => {
+        const k = r.dataset.k, on = r.querySelector('[data-rem-on]').checked;
+        const pick = r.querySelector('input[type=radio][value=pick]')?.checked, at = r.querySelector('.rem-at')?.value;
+        rem[k] = { on, at: pick && /^\d{2}:\d{2}$/.test(at || '') ? at : 'auto' };
+      });
+      const any = Object.values(rem).some(x => x.on), lang = isEn() ? 'en' : 'ar';
+      b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
+      const done = ok => {
+        if (ok) { adhkarStore().setRem(rem); onChange(); }
+        $('rem-msg').textContent = ok ? (any ? tr('تم، سنذكّرك بالأذكار في أوقاتها.', 'Done: we’ll remind you of the adhkar on time.') : tr('أوقفنا تذكير الأذكار.', 'Adhkar reminders are off.')) : tr('تعذّر تفعيل الإشعارات. تأكد من السماح بها للموقع.', 'Could not turn on notifications. Check that the site may send them.');
+        b.disabled = false; b.textContent = tr('حفظ', 'Save');
+      };
+      if (!any) return void deps.backend.setAdhkar([], lang).then(() => done(true));
+      return void enablePush(deps.backend, deps.store)
+        .then(on => (on ? deps.backend.setAdhkar(adhkarItems(deps.place, deps.now(), rem), lang) : false))
+        .then(done);
+    }
     case 'daily-save': {
       const slots = [...$('sheet').querySelectorAll('[data-slot]')].filter(x => x.checked).map(x => x.dataset.slot);
       b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
@@ -547,6 +595,12 @@ function sendByWhatsApp(e, i) {
 export function bindSheet(d, changed) {
   deps = d; onChange = changed;
   $('scrim').addEventListener('click', onClick);
+  // Adhkar reminders: a list's times show only while it is on; editing a time picks «a time I choose».
+  $('scrim').addEventListener('change', e => {
+    const row = e.target.closest('.rem-row'); if (!row) return;
+    if (e.target.matches('[data-rem-on]')) { const t = row.querySelector('.rem-time'); if (t) t.hidden = !e.target.checked; }
+    if (e.target.matches('.rem-at')) { const r = row.querySelector('input[type=radio][value=pick]'); if (r) r.checked = true; }
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('scrim').classList.contains('on')) closeSheet(); });
   // The sending row lives outside the sheet too (home card), so it is handled on the document.
   document.addEventListener('click', e => {
