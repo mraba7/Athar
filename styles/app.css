@@ -596,3 +596,44 @@ footer p { line-height: 1.7; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gold-ink: var(--gold); } }
 .today .lbl, .verses .vh, .ghint, .ghost-tag, .lbl, .season-card .lbl { color: var(--gold-ink); }
 .ghost-tag { border-color: var(--gold-ink); }
+
+/* ---------- adhkar: the four buttons on home, and the counting page ---------- */
+.adh-strip { display: grid; gap: 8px; margin-top: var(--s3, 14px); }
+.adh-strip .lbl { margin: 0; font-size: .82rem; font-weight: 600; color: var(--gold-ink, var(--gold)); }
+.adh-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.adh-b { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm, 14px); min-height: 64px; display: grid; place-content: center; justify-items: center; gap: 2px; padding: 8px 4px; font-size: .9rem; font-weight: 600; color: var(--ink); text-decoration: none; text-align: center; line-height: 1.3; }
+.adh-b i { font-style: normal; font-size: .74rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.adh-b.now { background: var(--leaf); border-color: var(--leaf); color: var(--on-leaf); }
+.adh-b.now i { color: var(--on-leaf); opacity: .9; }
+.adh-b.done:not(.now) i { color: var(--leaf); }
+.adh-b:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 360px) { .adh-b { font-size: .82rem; } }
+
+.adh-page { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 28px; min-height: calc(100dvh - 160px); }
+.adh-top { display: flex; align-items: center; gap: 12px; }
+.adh-top h1 { margin: 0; font-family: var(--font-text); font-size: clamp(1.5rem, 5vw, 1.9rem); line-height: 1.2; }
+.adh-back { display: grid; place-items: center; padding: 0; width: 44px; height: 44px; font-size: 1.15rem; text-decoration: none; flex: none; }
+.adh-cats .chip { text-decoration: none; color: var(--ink); min-height: 38px; }
+.adh-cats .chip[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.adh-prog { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.adh-prog i { display: block; height: 100%; background: var(--leaf); transition: width .3s; }
+.adh-pn { margin: 0; display: flex; justify-content: space-between; gap: 10px; font-size: .84rem; color: var(--muted); }
+.adh-pn b { color: var(--gold-ink, var(--gold)); font-weight: 600; }
+.adh-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r, 18px); padding: 18px 16px; display: grid; gap: 10px; text-align: center; }
+.adh-how { margin: 0; font-size: .88rem; color: var(--muted); }
+.adh-t { font-size: clamp(1.35rem, 4.6vw, 1.65rem); text-wrap: balance; }
+.adh-q { font-size: clamp(1.3rem, 4.4vw, 1.6rem); text-wrap: pretty; }
+.adh-q .ay { color: var(--gold-ink, var(--gold)); font-size: .8em; }
+.adh-sura { display: block; font-family: var(--font-ui); font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+.adh-sura:first-child { margin-top: 0; }
+.adh-bsm { display: block; }
+.adh-src { font-size: .84rem; }
+.adh-src b { color: var(--leaf); font-weight: 600; }
+.adh-en summary { cursor: pointer; font-size: .88rem; color: var(--leaf); font-weight: 600; }
+.adh-page .tapper { margin-top: 6px; }
+.adh-page .tapper.one { background: conic-gradient(var(--leaf) calc(var(--p, 0) * 1%), var(--leaf-2) 0); }
+.adh-page .tapper.one b { color: var(--leaf); }
+.adh-done { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 30px 0; }
+.adh-done h2 { margin: 0; font-family: var(--font-text); font-size: 1.7rem; }
+.adh-done p { margin: 0; color: var(--muted); }
+.adh-tick { width: 64px; height: 64px; border-radius: 50%; background: var(--leaf); color: var(--on-leaf); display: grid; place-items: center; font-size: 1.8rem; }

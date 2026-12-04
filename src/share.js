@@ -3,8 +3,8 @@ import { isEn } from './i18n.js';
 import { ar } from './util.js';
 import { isQ, srcLabel, ayahRef } from './seeds.js';
 
-/** Site host. The free trial address until the domain is chosen; change it here only. */
-export const SITE = 'mraba7.github.io/Athar';
+/** Site host. Change it here only: build_pages.py reads it too. */
+export const SITE = 'dailyathar.com';
 
 // A verse card holds whole verses only; a new card starts when the next verse would pass this length.
 const CARD_CHARS = 380;
