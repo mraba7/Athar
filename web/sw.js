@@ -13,6 +13,7 @@ const SHELL = [
   'src/backend.js',
   'src/config.js',
   'src/draw/common.js',
+  'src/draw/og.js',
   'src/draw/palm.js',
   'src/draw/story.js',
   'src/draw/tree.js',

@@ -41,10 +41,13 @@ def page(template, site, seed, number):
 <meta property="og:description" content="{text}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://{site}/s/{nn}/">
-<meta property="og:image" content="https://{site}/icons/icon-512.png">
+<meta property="og:image" content="https://{site}/og/{nn}.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{title}">
 <meta property="og:site_name" content="{APP}">
 <meta property="og:locale" content="ar_SA">
-<meta name="twitter:card" content="summary">''')
+<meta name="twitter:card" content="summary_large_image">''')
     # The page sits two folders down, so every local path climbs back to the site root.
     for local in ('styles/app.css', 'src/main.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png'):
         html = swap(html, f'"{local}"', f'"../../{local}"')
