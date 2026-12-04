@@ -23,10 +23,11 @@ export function renderAdhkarStrip(root, deps) {
   const box = root.querySelector('#adhkar'); if (!box) return;
   if (!LISTS) { box.innerHTML = ''; return; }
   const date = deps.now(), now = adhkarNow(deps.place, date).k;
-  box.innerHTML = `<section class="adh-strip" aria-labelledby="adh-h"><h2 class="lbl" id="adh-h">${tr('الأذكار', 'Adhkar')}</h2><div class="adh-row">${ADHKAR_KEYS.map(k => {
+  box.innerHTML = `<section class="adh-strip" aria-labelledby="adh-h"><h2 class="next-h" id="adh-h">${tr('الأذكار', 'Adhkar')}</h2><div class="adh-row">${ADHKAR_KEYS.map(k => {
     const c = listOf(k), p = st().get(k, deps.place, date), all = c.items.length, did = Math.min(p.i, all);
-    const sub = did >= all ? tr('تمّت ✓', 'Done ✓') : k === now && !did ? tr('الآن', 'Now') : `${ar(did)} ${tr('من', 'of')} ${ar(all)}`;
-    return `<a class="adh-b ${k === now ? 'now' : ''} ${did >= all ? 'done' : ''}" href="#adhkar/${k}"${k === now ? ' aria-current="time"' : ''}>${esc(isEn() ? c.shortEn : c.short)}<i>${sub}</i></a>`;
+    // Only what helps: «الآن» on this moment's list, a tick on a finished one.
+    const sub = did >= all ? '✓' : k === now ? tr('الآن', 'Now') : did ? `${ar(did)}/${ar(all)}` : '';
+    return `<a class="adh-b ${k === now ? 'now' : ''} ${did >= all ? 'done' : ''}" href="#adhkar/${k}"${k === now ? ' aria-current="time"' : ''}>${esc(isEn() ? c.shortEn : c.short)}${sub ? `<i>${sub}</i>` : ''}</a>`;
   }).join('')}</div></section>`;
 }
 
