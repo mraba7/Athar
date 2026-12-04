@@ -22,13 +22,17 @@ P = os.environ.get('ATHAR_SOURCES', os.path.join(HERE, 'sources')) + '/'
 # to `to` (both included); a list of (from, to) pairs joins the parts with «، ».
 # ('q', [verse keys], count, HadeethEnc id or None, how) is Quran; ('t', words, count, id, how) a
 # formula whose count the hadith gives; ('b', Bukhari no., [verse keys], count, how).
-MU = ['112:1', '112:2', '112:3', '112:4', '113:1', '113:2', '113:3', '113:4', '113:5',
-      '114:1', '114:2', '114:3', '114:4', '114:5', '114:6']
+IKH = ['112:1', '112:2', '112:3', '112:4']
+FALAQ = ['113:1', '113:2', '113:3', '113:4', '113:5']
+NAS = ['114:1', '114:2', '114:3', '114:4', '114:5', '114:6']
+MU = IKH + FALAQ + NAS
 KURSI = ['2:255']
 SEALS = ['2:285', '2:286']
 LIST = {
   'morning': [
-    ('q', MU, 3, '6082', ('تُقرأ الثلاث، ثلاث مرات.', 'Recite all three, three times over.')),
+    ('q', IKH, 3, '6082', None),
+    ('q', FALAQ, 3, '6082', None),
+    ('q', NAS, 3, '6082', None),
     ('h', '5503', 'اللَّهُمَّ أَنْتَ رَبِّي', 'لاَ يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', 1, ('سيد الاستغفار.', 'The best way of asking forgiveness.')),
     ('h', '5490', 'اللهُمَّ بِكَ أَصْبَحْنَا', 'وَإِلَيْكَ النُّشُورُ', 1),
     ('h', '3006', 'اللهم فاطِرَ', 'أو أجرُّه إلى مسلم', 1),
@@ -38,7 +42,9 @@ LIST = {
     ('h', '5516', 'سُبْحَانَ اللهِ وَبِحَمْدِهِ', 'سُبْحَانَ اللهِ وَبِحَمْدِهِ', 100, ('مئة مرة في اليوم.', 'A hundred times in the day.')),
   ],
   'evening': [
-    ('q', MU, 3, '6082', ('تُقرأ الثلاث، ثلاث مرات.', 'Recite all three, three times over.')),
+    ('q', IKH, 3, '6082', None),
+    ('q', FALAQ, 3, '6082', None),
+    ('q', NAS, 3, '6082', None),
     ('h', '3008', [('أمسينا وأمسى الملك لله', 'لا إله إلا الله وحده لا شريك له'), ('له الملك وله الحمد', 'وعذاب في القبر')], None, 1),
     ('h', '5503', 'اللَّهُمَّ أَنْتَ رَبِّي', 'لاَ يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', 1, ('سيد الاستغفار.', 'The best way of asking forgiveness.')),
     ('h', '5490', '«بِكَ أَمْسَيْنَا', 'وَإِلَيْكَ النُّشُورُ', 1),
@@ -69,13 +75,22 @@ LIST = {
     ('t', 'اللَّهُ أَكْبَرُ', 33, '10948', ('ثلاثًا وثلاثين.', 'Thirty-three times.')),
     ('h', '10948', 'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ', 'وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 1, ('تمام المئة.', 'To complete the hundred.')),
     ('q', KURSI, 1, '10950', ('آية الكرسي.', 'Ayat al-Kursi.')),
-    ('q', MU, 1, '65103', ('الإخلاص والمعوذتان.', 'Al-Ikhlas, Al-Falaq and An-Nas.')),
+    ('q', IKH, 1, '65103', None),
+    ('q', FALAQ, 1, '65103', None),
+    ('q', NAS, 1, '65103', None),
   ],
 }
 CATS = [('morning', 'أذكار الصباح', 'Morning adhkar', 'الصباح', 'Morning'),
         ('evening', 'أذكار المساء', 'Evening adhkar', 'المساء', 'Evening'),
         ('sleep', 'أذكار النوم', 'Before sleep', 'النوم', 'Sleep'),
         ('prayer', 'الأذكار بعد الصلاة', 'After the prayer', 'بعد الصلاة', 'After prayer')]
+# The virtue shown once a list is done: words cut from the hadith, and which dhikr it is about.
+FADL = {
+  'morning': ('65905', 'وَكَانَتْ لَهُ حِرْزًا', 'حَتَّى يُمْسِيَ', 'في «لا إله إلا الله وحده لا شريك له…» مئة مرة', 'For “None has the right to be worshipped but Allah alone…” a hundred times'),
+  'evening': ('6093', 'لَمْ تُصِبْهُ', 'حَتَّى يُصْبِحَ', 'في «بسم الله الذي لا يضر مع اسمه شيء…» ثلاثًا', 'For “In the name of Allah, with whose name nothing can harm…” three times'),
+  'sleep': ('6274', 'مَنْ قَرَأَ', 'كَفَتَاهُ', 'في آخر آيتين من سورة البقرة', 'For the last two verses of Al-Baqarah'),
+  'prayer': ('10948', 'غُفِرَتْ خَطَايَاهُ', 'زَبَدِ الْبَحْرِ', 'في التسبيح والتحميد والتكبير، وتمام المئة', 'For the tasbih, tahmid and takbir, and the hundredth'),
+}
 GRADES = {'صحيح', 'حسن', 'صحيح لغيره', 'حسن لغيره', 'صحيح بشواهده', 'حسن بشواهده'}
 SURA = {2: ('البقرة', 'Al-Baqarah'), 112: ('الإخلاص', 'Al-Ikhlas'), 113: ('الفلق', 'Al-Falaq'), 114: ('الناس', 'An-Nas')}
 
@@ -191,7 +206,9 @@ def build():
                 it = {'t': 'q', 'verses': verses(keys), 'n': n, 'src': 'رواه البخاري', 'grade': 'صحيح', 'srcEn': 'Narrated by Al-Bukhari', 'gradeEn': 'Sahih', 'bukhari': no}
             if how: it['how'], it['howEn'] = how
             items.append(it)
-        cats.append({'k': key, 'title': title, 'titleEn': title_en, 'short': short, 'shortEn': short_en, 'items': items})
+        fk, fa, fb, about, about_en = FADL[key]
+        fadl = {'text': cut(enc[fk]['ar'], fa, fb), 'about': about, 'aboutEn': about_en, **from_enc(fk)}
+        cats.append({'k': key, 'fadl': fadl, 'title': title, 'titleEn': title_en, 'short': short, 'shortEn': short_en, 'items': items})
     out = os.path.join(ROOT, 'web', 'data', 'adhkar.json')
     json.dump(cats, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for c in cats:

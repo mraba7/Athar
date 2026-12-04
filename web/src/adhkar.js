@@ -1,8 +1,18 @@
 // Adhkar: which list fits this moment, and how far I got in each (kept on this phone only,
 // back to zero each day; the after-prayer list starts over with each prayer). No DOM here.
 import { prayerTimes, currentPrayer } from './prayer.js';
+import { dailyAt } from './daily.js';
 
 export const ADHKAR_KEYS = ['morning', 'evening', 'sleep', 'prayer'];
+// Each list shared by a link counts on the tree like a seed, under these numbers.
+export const ADHKAR_SEED = { morning: 901, evening: 902, sleep: 903, prayer: 904 };
+const NAMES = { morning: ['أذكار الصباح', 'Morning adhkar'], evening: ['أذكار المساء', 'Evening adhkar'], sleep: ['أذكار النوم', 'Before sleep'], prayer: ['الأذكار بعد الصلاة', 'After the prayer'] };
+/** The seed list with the four adhkar lists added at their numbers (index = number − 1), for the tree. */
+export function withAdhkar(seeds, en = false) {
+  const all = seeds.slice();
+  for (const [k, n] of Object.entries(ADHKAR_SEED)) all[n - 1] = { title: NAMES[k][en ? 1 : 0], cat: 'ذكر', src: en ? 'Adhkar with a counter' : 'الأذكار مع العدّاد', adhkar: k };
+  return all;
+}
 const KEY = 'athar.adhkar';
 const AFTER = 30 * 6e4;          // the half hour after a prayer belongs to the after-prayer list
 const NIGHT = 3 * 36e5;          // a night's adhkar said after midnight still count for that day
@@ -55,6 +65,23 @@ export function createAdhkarStore(storage = (() => { try { return globalThis.loc
       return p && p.tag === tagOf(k, place, date) ? { i: p.i, n: p.n } : { i: 0, n: 0 };
     },
     set(k, i, n, place, date) { mem = { ...mem, [k]: { tag: tagOf(k, place, date), i, n } }; save(); },
+    /** I finished list k today (kept for the week row and the run of days; 60 days at most). */
+    markDone(k, date) {
+      const days = { ...(mem.days || {}) }, d = dayOf(date);
+      days[k] = [...new Set([...(days[k] || []), d])].sort().slice(-60);
+      mem = { ...mem, days }; save();
+    },
+    /** The last seven days ending today → [{ date, on }], and how many days in a row up to today. */
+    week(k, date) {
+      const done = new Set(mem.days?.[k] || []), out = [];
+      for (let j = 6; j >= 0; j--) { const d = new Date(date.getTime() - j * 864e5); out.push({ date: d, on: done.has(dayOf(d)) }); }
+      let run = 0;
+      for (let j = 0; j < 60 && done.has(dayOf(new Date(date.getTime() - j * 864e5))); j++) run++;
+      return { days: out, run };
+    },
+    /** Reminder choices: { morning: { on, at: 'auto' | 'HH:MM' }, evening, sleep, prayer: { on } }. */
+    rem() { return { morning: { on: false, at: 'auto' }, evening: { on: false, at: 'auto' }, sleep: { on: false, at: 'auto' }, prayer: { on: false, at: 'auto' }, ...(mem.rem || {}) }; },
+    setRem(r) { mem = { ...mem, rem: r }; save(); },
   };
 }
 
@@ -64,4 +91,51 @@ export function tapStep(list, i, n) {
   const want = list[i].n, next = n + 1;
   if (next < want) return { i, n: next, step: 'count' };
   return { i: i + 1, n: 0, step: i + 1 >= list.length ? 'done' : 'next' };
+}
+
+/* ---------- reminders ---------- */
+// The server's names for the four lists (it already has a «sleep» for seed reminders).
+export const REM_SLOT = { morning: 'morning', evening: 'evening', sleep: 'bed', prayer: 'prayer' };
+const AUTO_SLOT = { morning: 'fajr', evening: 'asr', sleep: 'sleep' };
+
+/** When list k is due on the day of `day` (local noon): the chosen 'HH:MM', or by the prayer times. */
+export function adhkarAt(k, day, place, at = 'auto') {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(at || '');
+  if (m) { const d = new Date(day); d.setHours(Number(m[1]), Number(m[2]), 0, 0); return d; }
+  return dailyAt(AUTO_SLOT[k], day, place);
+}
+
+/** After each of the five prayers, once the prayer itself is likely over. [] without prayer times. */
+function afterPrayers(day, place) {
+  const T = timesOf(place, day); if (!T) return [];
+  return ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => new Date(T[k].getTime() + (k === 'fajr' ? 35 : 30) * 6e4));
+}
+
+/** The reminders of the next few days for the server → [{ at: ISO, slot }], soonest first. */
+export function adhkarItems(place, now, rem, days = 5) {
+  const out = [];
+  for (let j = 0; j < days; j++) {
+    const day = new Date(now); day.setDate(day.getDate() + j); day.setHours(12, 0, 0, 0);
+    for (const k of ['morning', 'evening', 'sleep']) {
+      if (!rem[k]?.on) continue;
+      const at = adhkarAt(k, day, place, rem[k].at);
+      if (at > now) out.push({ at: at.toISOString(), slot: REM_SLOT[k] });
+    }
+    if (rem.prayer?.on) for (const at of afterPrayers(day, place)) if (at > now) out.push({ at: at.toISOString(), slot: REM_SLOT.prayer });
+  }
+  return out.sort((a, b) => a.at.localeCompare(b.at)).slice(0, 48);
+}
+
+/** The next of morning / evening / sleep after `now` (not k itself) → { k, at }. */
+export function nextAdhkar(k, place, now, rem = {}) {
+  let best = null;
+  for (let j = 0; j < 2; j++) {
+    const day = new Date(now); day.setDate(day.getDate() + j); day.setHours(12, 0, 0, 0);
+    for (const x of ['morning', 'evening', 'sleep']) {
+      if (x === k) continue;
+      const at = adhkarAt(x, day, place, rem[x]?.on ? rem[x].at : 'auto');
+      if (at > now && (!best || at < best.at)) best = { k: x, at };
+    }
+  }
+  return best;
 }

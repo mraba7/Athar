@@ -5,8 +5,9 @@ import { renderHome, bindHome } from './views/home.js';
 import { renderLibrary, bindLibrary } from './views/library.js';
 import { openSheet, bindSheet, setSender, refreshLinks, openReview } from './views/sheet.js';
 import { renderTree, bindTree, drawMini, growNew } from './views/tree.js';
-import { renderAdhkar, renderAdhkarStrip, bindAdhkar, setAdhkar } from './views/adhkar.js';
-import { ADHKAR_KEYS } from './adhkar.js';
+import { renderAdhkar, renderAdhkarStrip, bindAdhkar, setAdhkar, closeAdhkar } from './views/adhkar.js';
+import { ADHKAR_KEYS, ADHKAR_SEED, adhkarItems } from './adhkar.js';
+import { st as adhkarStore } from './views/adhkar.js';
 import { setMeanings, meaningOf, gHintDone, setExplain } from './views/parts.js';
 import { canRecord } from './views/voice.js';
 import { placeOf, zoneOf, cityLabel } from './place.js';
@@ -83,7 +84,7 @@ const mini = () => drawMini($('mini'), deps.store);
 const renderAll = () => { renderHome(document, deps); renderAdhkarStrip(document, deps); renderLibrary(document, deps); mini(); };
 // #adhkar/morning … → that list's page.
 const adhkarOf = () => { const m = /^#adhkar\/(\w+)$/.exec(location.hash); return m && ADHKAR_KEYS.includes(m[1]) ? m[1] : null; };
-const paintAdhkar = () => { const k = adhkarOf(); if (k) renderAdhkar($('v-adhkar'), deps, k); };
+const paintAdhkar = (enter = false) => { const k = adhkarOf(); if (k) renderAdhkar($('v-adhkar'), deps, k, enter === true); };
 
 function route() {
   const page = location.hash === '#my-tree' ? 'my-tree' : location.hash === '#library' ? 'library' : adhkarOf() ? 'adhkar' : 'seeds';
@@ -93,8 +94,9 @@ function route() {
   });
   window.scrollTo(0, 0);
   if (page === 'my-tree') { renderTree(); growNew(); refreshTree(); }
-  else if (page === 'adhkar') paintAdhkar();
-  else { renderAdhkarStrip(document, deps); requestAnimationFrame(mini); }
+  else if (page === 'adhkar') paintAdhkar(true);
+  if (page !== 'adhkar') closeAdhkar();
+  if (page === 'seeds') { renderAdhkarStrip(document, deps); requestAnimationFrame(mini); }
 }
 
 /** My share code is known (or just arrived): use it in every link from now on. */
@@ -148,9 +150,9 @@ const go = name => { if (location.hash !== '#' + name) location.hash = name; els
 
 bindHome(document, deps, () => renderHome(document, deps));
 bindLibrary(document, () => renderLibrary(document, deps));
-bindSheet(deps, renderAll);
+bindSheet(deps, () => { renderAll(); if (adhkarOf()) paintAdhkar(); });
 bindTree($('v-tree'), deps);
-bindAdhkar($('v-adhkar'), deps, adhkarOf, paintAdhkar);
+bindAdhkar($('v-adhkar'), deps, adhkarOf, paintAdhkar, () => openSheet(null, 'adhkar-rem'));
 adhkarP.then(() => { renderAdhkarStrip(document, deps); paintAdhkar(); });
 // Theme changes repaint the canvases, which read their colours from CSS.
 const repaint = () => { mini(); if (!$('v-tree').hidden) renderTree(); };
@@ -169,6 +171,7 @@ function renderMenu() {
     <div class="mrow"><span>${tr('المظهر', 'Theme')}</span>${seg('theme', [['', tr('تلقائي', 'Auto')], ['light', tr('فاتح', 'Light')], ['dark', tr('داكن', 'Dark')]], store.theme())}</div>
     <div class="mrow"><span>${tr('اللغة', 'Language')}</span>${seg('lang', [['ar', 'عربي'], ['en', 'English']], isEn() ? 'en' : 'ar')}</div>
     <div class="mrow"><span>${tr('تذكير يومي', 'Daily reminder')}</span><button type="button" class="linkish" data-daily>${store.daily().length ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
+    <div class="mrow"><span>${tr('تذكير الأذكار', 'Adhkar reminders')}</span><button type="button" class="linkish" data-adhkar-rem>${Object.values(adhkarStore().rem()).some(x => x.on) ? tr('مفعّل · تعديل', 'On · edit') : tr('اختر الأوقات', 'Choose times')}</button></div>
     <div class="mrow"><button type="button" class="linkish" data-about>${tr('عن الموقع', 'About')}</button><button type="button" class="linkish" data-privacy>${tr('الخصوصية', 'Privacy')}</button></div>
     ${deps.place?.pick ? `<div class="mrow"><span>${tr('المدينة', 'City')}</span><button type="button" class="linkish" data-city>${esc(cityLabel(deps.place.city))}</button></div>` : ''}`;
 }
@@ -181,6 +184,7 @@ menu.addEventListener('click', e => {
   if (l && l.dataset.lang !== (isEn() ? 'en' : 'ar')) switchLang(l.dataset.lang);
   if (e.target.closest('[data-city]')) openMenu(false);
   if (e.target.closest('[data-daily]')) { openMenu(false); openSheet(null, 'daily'); }
+  if (e.target.closest('[data-adhkar-rem]')) { openMenu(false); openSheet(null, 'adhkar-rem'); }
   if (e.target.closest('[data-about]')) { openMenu(false); openSheet(null, 'about'); }
   if (e.target.closest('[data-privacy]')) { openMenu(false); openSheet(null, 'privacy'); }
 });
@@ -235,6 +239,21 @@ else if (seeds[shared]) {
 }
 else if (!deps.store.introSeen()) openSheet(null, 'intro');
 else if (due.length) openSheet(due[0], 'ask');
+
+// A list of adhkar shared by a link (?c=code#adhkar/evening): link me under the sender, so my
+// finishing it grows a leaf on their tree.
+{
+  const k = adhkarOf(), from = new URLSearchParams(location.search).get('c');
+  if (k && from) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    backend.arrive(from, ADHKAR_SEED[k]).then(r => { if (r.linked) wantCode(); });
+  }
+}
+// Adhkar reminders: the next days again, so times follow the prayer times and my choices.
+{
+  const rem = adhkarStore().rem();
+  if (Object.values(rem).some(x => x.on) && store.push() === 'on' && canPush(backend)) backend.setAdhkar(adhkarItems(deps.place, new Date(), rem), isEn() ? 'en' : 'ar');
+}
 
 // Daily reminders: send the server the coming week again, in my language (times and seeds move).
 if (store.daily().length && store.push() === 'on' && canPush(backend)) backend.setDaily(dailyItems(seeds, deps.place, new Date(), store.daily()), isEn() ? 'en' : 'ar');

@@ -3,11 +3,16 @@ import { tr, isEn, plural } from '../i18n.js';
 import { cityLabel } from '../place.js';
 import { ar, esc } from '../util.js';
 import { isQ } from '../seeds.js';
+import { withAdhkar } from '../adhkar.js';
 import { groups } from '../draw/common.js';
 import { drawTree, depthFor } from '../draw/tree.js';
 import { visiblePeople } from '../backend.js';
 import { drawWheat } from '../draw/wheat.js';
 import { drawPalm } from '../draw/palm.js';
+
+// The library plus the adhkar lists, which also reach people by a link.
+let ALL = null, ALL_OF = null;
+const allSeeds = () => { if (ALL_OF !== deps.seeds) { ALL = withAdhkar(deps.seeds, isEn()); ALL_OF = deps.seeds; } return ALL; };
 
 // Arabic number agreement: [one, two, 3–10, 11+].
 const count = (n, w) => isEn() ? plural(n, w[4], w[5]) : n === 1 ? w[0] : n === 2 ? w[1] : n <= 10 ? `${ar(n)} ${w[2]}` : `${ar(n)} ${w[3]}`;
@@ -50,7 +55,7 @@ const shape = (P, deeds, viz) => (viz === 'tree' ? { roots: deeds, depth: P.leng
 const opts = t => {
   const k = fresh ? Math.min(1, Math.max(0, (t - grownAt) / GROW_MS)) : 1;
   if (fresh && k >= 1 && t) fresh = null;
-  return { t, k: 1 - Math.pow(1 - k, 3), fresh, sel, seeds: deps.seeds, count: n => count(n, VIZ.wheat.words), ...shape(people(), deps.store.deeds(), viz()) };
+  return { t, k: 1 - Math.pow(1 - k, 3), fresh, sel, seeds: allSeeds(), count: n => count(n, VIZ.wheat.words), ...shape(people(), deps.store.deeds(), viz()) };
 };
 
 /** The small tree on the home page: my deeds as roots, the people I reached as leaves. */
@@ -84,8 +89,8 @@ function info() {
   const el = root.querySelector('#leaf-info'), P = people(), p = P[sel];
   if (!p) { el.innerHTML = `<span class="muted">${P.length ? VIZ[viz()].hint : deps.store.deeds() ? tr('الجذور أعمالك أنت. وكل من يعمل ببذرة أرسلتها تنبت له ورقة.', 'The roots are your own deeds. Everyone who acts on a seed you sent grows a leaf.') : ''}</span>`; return; }
   const via = p.via < 0 ? tr('منك مباشرة', 'directly from you') : tr('عن طريق ', 'through ') + esc(nm(P[p.via]));
-  el.innerHTML = isEn() ? `<b>${esc(nm(p))}</b> <span class="muted">· link ${p.ring}</span><br>Seed: “${esc(deps.seeds[p.seed].title)}”, reached them ${via}.<br><span class="muted">Status: ${STAGE_TXT[p.stage]}.</span>`
-    : `<b>${esc(nm(p))}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(deps.seeds[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
+  el.innerHTML = isEn() ? `<b>${esc(nm(p))}</b> <span class="muted">· link ${p.ring}</span><br>Seed: “${esc(allSeeds()[p.seed].title)}”, reached them ${via}.<br><span class="muted">Status: ${STAGE_TXT[p.stage]}.</span>`
+    : `<b>${esc(nm(p))}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(allSeeds()[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
 }
 
 function chain() {
@@ -93,7 +98,7 @@ function chain() {
   if (!P.length) { el.innerHTML = `<p class="muted">${tr('لا توجد سلسلة بعد. تظهر هنا حين تصل بذرتك إلى أحد.', 'No chain yet. It appears here once your seed reaches someone.')}</p>`; return; }
   if (!P[sel]) sel = P.findIndex(p => p.ring === Math.max(...P.map(x => x.ring)));
   const path = []; for (let j = sel; j >= 0; j = P[j].via) path.unshift(j);
-  const s = deps.seeds[P[sel].seed];
+  const s = allSeeds()[P[sel].seed];
   const deep = P.map((p, j) => j).filter(j => P[j].ring >= 3), ends = deep.includes(sel) ? deep.slice(0, 6) : [sel, ...deep.slice(0, 5)];
   el.innerHTML = `<p class="c-title">${isEn() ? `The path of “${esc(s.title)}” to` : `طريق «${esc(s.title)}» إلى`} <b>${esc(nm(P[sel]))}</b></p>
     <ol class="chain">
@@ -130,7 +135,7 @@ function side() {
     <p class="sub">${tr(`أرسلتها أنت إلى ${ar(direct)}، ووصلت إلى ${ar(all.length - direct)} آخرين عن طريقهم.`, `You sent it to ${direct}, and it reached ${all.length - direct} more through them.`)}</p>
     <ul class="rings"><li><b>${ar(deeds)}</b><span>${tr('أعمالك', 'your deeds')}</span></li><li><b>${ar(n('leaf') + n('fruit'))}</b><span>${tr('عملوا بها', 'acted on it')}</span></li><li><b>${ar(n('fruit'))}</b><span>${tr('علّموها لغيرهم', 'passed it on')}</span></li></ul>
     <h2 class="sec">${tr('بذور أرسلتها', 'Seeds you sent')}</h2>
-    <ul class="mine">${groups(all).map(([i, ids]) => `<li><span class="t">${esc(deps.seeds[i].title)}</span><span class="n">${count(ids.length, v.words)}</span></li>`).join('')}</ul>
+    <ul class="mine">${groups(all).map(([i, ids]) => `<li><span class="t">${esc(allSeeds()[i].title)}</span><span class="n">${count(ids.length, v.words)}</span></li>`).join('')}</ul>
     <p class="note">${tr('هذه الأرقام تظهر لك أنت فقط. لا يوجد ترتيب عام ولا مقارنة بين المستخدمين.', 'Only you see these numbers. There is no public ranking and no comparing people.')}</p>
     <div class="actions"><button type="button" class="btn ghost" data-go="seeds">${tr('أرسل بذرة جديدة', 'Send a new seed')}</button></div>${nameForm()}`;
 }

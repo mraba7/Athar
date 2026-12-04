@@ -1,6 +1,6 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v9';
+const CACHE = 'athar-v10';
 const SHELL = [
   './',
   'index.html',
@@ -116,11 +116,11 @@ const W = {
   ar: { app: 'سلسلة الأثر', ask: t => t ? `«${t}»: هل عملت بها؟` : 'هل عملت بالبذرة التي نويتها؟', yes: 'نعم، الحمد لله', later: 'ليس بعد',
     grow: n => n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${AR(n)} أوراق جديدة في شجرتك 🌱`,
     slot: { fajr: 'بذرة الصباح', asr: 'بذرة العصر', maghrib: 'بذرة المساء', sleep: 'قبل النوم' }, daily: (s, t) => `🌱 ${s}: «${t}». افتحها واعمل بها.`,
-    adhkar: { fajr: '🌱 حان وقت أذكار الصباح. اضغط وابدأ العدّ.', asr: '🌱 حان وقت أذكار المساء. اضغط وابدأ العدّ.', sleep: '🌱 أذكار النوم جاهزة. اضغط وابدأ العدّ.' } },
+    adhkar: { morning: '☀️ حان وقت أذكار الصباح. اضغط وابدأ.', evening: '🌙 حان وقت أذكار المساء. اضغط وابدأ.', bed: '🌙 أذكار النوم جاهزة. اضغط وابدأ.', prayer: '🌱 الأذكار بعد الصلاة. اضغط وابدأ.' } },
   en: { app: 'Daily Athar', ask: t => t ? `“${t}”: did you do it?` : 'Did you do the seed you intended?', yes: 'Yes, alhamdulillah', later: 'Not yet',
     grow: n => n === 1 ? 'A new leaf grew on your tree 🌱' : `${n} new leaves grew on your tree 🌱`,
     slot: { fajr: 'Morning seed', asr: 'Afternoon seed', maghrib: 'Evening seed', sleep: 'Before sleep' }, daily: (s, t) => `🌱 ${s}: “${t}”. Open it and act on it.`,
-    adhkar: { fajr: '🌱 Time for the morning adhkar. Tap to start counting.', asr: '🌱 Time for the evening adhkar. Tap to start counting.', sleep: '🌱 Your bedtime adhkar are ready. Tap to start counting.' } },
+    adhkar: { morning: '☀️ Time for the morning adhkar. Tap to begin.', evening: '🌙 Time for the evening adhkar. Tap to begin.', bed: '🌙 Your bedtime adhkar are ready. Tap to begin.', prayer: '🌱 The adhkar after the prayer. Tap to begin.' } },
 };
 
 self.addEventListener('push', e => {
@@ -136,9 +136,9 @@ self.addEventListener('push', e => {
         actions: [{ action: 'yes', title: w.yes }, { action: 'later', title: w.later }],
       });
     }
-    // After Fajr, after Asr and before sleep the reminder opens that time's adhkar.
-    if (msg.kind === 'daily' && w.adhkar[msg.slot]) {
-      return self.registration.showNotification(w.app, { ...base, body: w.adhkar[msg.slot], tag: 'daily', data: { kind: 'adhkar', slot: msg.slot } });
+    // An adhkar reminder opens that list straight away.
+    if (msg.kind === 'adhkar' && w.adhkar[msg.slot]) {
+      return self.registration.showNotification(w.app, { ...base, body: w.adhkar[msg.slot], tag: `adhkar-${msg.slot}`, data: { kind: 'adhkar', slot: msg.slot } });
     }
     if (msg.kind === 'daily' && msg.seed) {
       const title = await seedTitle(msg.seed, en);
@@ -157,7 +157,7 @@ self.addEventListener('notificationclick', e => {
   if (e.action === 'later') return;
   const path = d.kind === 'remind' ? (e.action === 'yes' ? `./?did=${d.seed}` : `./?ask=${d.seed}`)
     : d.kind === 'daily' ? `./?seed=${d.seed}`
-    : d.kind === 'adhkar' ? `./#adhkar/${{ fajr: 'morning', asr: 'evening', sleep: 'sleep' }[d.slot] || 'morning'}` : './#my-tree';
+    : d.kind === 'adhkar' ? `./#adhkar/${{ morning: 'morning', evening: 'evening', bed: 'sleep', prayer: 'prayer' }[d.slot] || 'morning'}` : './#my-tree';
   const url = new URL(path, self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const open = list.find(c => c.url.startsWith(self.registration.scope));

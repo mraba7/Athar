@@ -1,6 +1,17 @@
 [
  {
   "k": "morning",
+  "fadl": {
+   "text": "وَكَانَتْ لَهُ حِرْزًا مِنَ الشَّيْطَانِ يَوْمَهُ ذَلِكَ حَتَّى يُمْسِيَ",
+   "about": "في «لا إله إلا الله وحده لا شريك له…» مئة مرة",
+   "aboutEn": "For “None has the right to be worshipped but Allah alone…” a hundred times",
+   "src": "متفق عليه",
+   "grade": "صحيح",
+   "srcEn": "Agreed upon",
+   "gradeEn": "Authentic",
+   "enc": 65905,
+   "en": "Abu Hurayrah (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever says a hundred times in a day: \"La ilāha illallāhu wahdahu la sharīka lah, lahu al-mulku wa lahu al-hamdu wa huwa ‘ala kulli shay’in qadīr\" (There is no god but Allah. He is One, and He has no partner with Him; to Him belong the sovereignty and praise, and He is competent over all things); he will have a reward equivalent to that of emancipating ten slaves; a hundred good deeds will be added to his record; a hundred of his sins will be erased; and he will be shielded against the devil on that day till the evening; and no one will exceed him in doing good deeds except someone who says more than that.\""
+  },
   "title": "أذكار الصباح",
   "titleEn": "Morning adhkar",
   "short": "الصباح",
@@ -37,7 +48,19 @@
       "n": 4,
       "text": "وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ",
       "tr": "Nor is there to Him any equivalent.\""
-     },
+     }
+    ],
+    "n": 3,
+    "src": "رواه أبو داود والترمذي والنسائي",
+    "grade": "صحيح",
+    "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
+    "gradeEn": "Authentic",
+    "enc": 6082,
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
+   },
+   {
+    "t": "q",
+    "verses": [
      {
       "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
       "sura": "الفلق",
@@ -72,7 +95,19 @@
       "n": 5,
       "text": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
       "tr": "And from the evil of an envier when he envies.\""
-     },
+     }
+    ],
+    "n": 3,
+    "src": "رواه أبو داود والترمذي والنسائي",
+    "grade": "صحيح",
+    "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
+    "gradeEn": "Authentic",
+    "enc": 6082,
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
+   },
+   {
+    "t": "q",
+    "verses": [
      {
       "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
       "sura": "الناس",
@@ -121,9 +156,7 @@
     "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
     "gradeEn": "Authentic",
     "enc": 6082,
-    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\"",
-    "how": "تُقرأ الثلاث، ثلاث مرات.",
-    "howEn": "Recite all three, three times over."
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
    },
    {
     "t": "h",
@@ -212,6 +245,17 @@
  },
  {
   "k": "evening",
+  "fadl": {
+   "text": "لَمْ تُصِبْهُ فَجْأَةُ بَلَاءٍ، حَتَّى يُصْبِحَ",
+   "about": "في «بسم الله الذي لا يضر مع اسمه شيء…» ثلاثًا",
+   "aboutEn": "For “In the name of Allah, with whose name nothing can harm…” three times",
+   "src": "رواه أبو داود والترمذي والنسائي في الكبرى وابن ماجه وأحمد",
+   "grade": "صحيح",
+   "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i in Al-Kubra and by Ibn Mājah and Ahmad",
+   "gradeEn": "Authentic",
+   "enc": 6093,
+   "en": "Abān ibn ‘Uthmān reported: I heard ‘Uthmān ibn ‘Affān (may Allah be pleased with him) say: I heard the Messenger of Allah (may Allah's peace and blessings be upon him) say: \"Whoever says three times: 'In the name of Allah, with Whose name nothing in the earth or the heaven can cause harm, and He is the All-Hearing, the All-Knowing' will not suffer sudden affliction until the morning; and whoever says it in the morning three times will not suffer sudden affliction until the evening.\" He said: Abān ibn ‘Uthmān was struck with paralysis, and the man who heard the Hadīth from him started looking at him, so, he said to him: Why are you looking at me? By Allah, I did not tell a lie about 'Uthmān, nor did ‘Uthmān tell a lie about the Prophet (may Allah's peace and blessings be upon him), but the day I was afflicted with this, I got angry and forgot to say it."
+  },
   "title": "أذكار المساء",
   "titleEn": "Evening adhkar",
   "short": "المساء",
@@ -248,7 +292,19 @@
       "n": 4,
       "text": "وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ",
       "tr": "Nor is there to Him any equivalent.\""
-     },
+     }
+    ],
+    "n": 3,
+    "src": "رواه أبو داود والترمذي والنسائي",
+    "grade": "صحيح",
+    "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
+    "gradeEn": "Authentic",
+    "enc": 6082,
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
+   },
+   {
+    "t": "q",
+    "verses": [
      {
       "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
       "sura": "الفلق",
@@ -283,7 +339,19 @@
       "n": 5,
       "text": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
       "tr": "And from the evil of an envier when he envies.\""
-     },
+     }
+    ],
+    "n": 3,
+    "src": "رواه أبو داود والترمذي والنسائي",
+    "grade": "صحيح",
+    "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
+    "gradeEn": "Authentic",
+    "enc": 6082,
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
+   },
+   {
+    "t": "q",
+    "verses": [
      {
       "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
       "sura": "الناس",
@@ -332,9 +400,7 @@
     "srcEn": "Narrated by Abu Dāwūd, At-Tirmidhi, and An-Nasā’i",
     "gradeEn": "Authentic",
     "enc": 6082,
-    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\"",
-    "how": "تُقرأ الثلاث، ثلاث مرات.",
-    "howEn": "Recite all three, three times over."
+    "en": "‘Abdullah ibn Khubayb (may Allah be pleased with him) reported: We went out on a rainy and extremely dark night looking for the Messenger of Allah (may Allah's peace and blessings be upon him) to lead us in prayer. He said: I caught up with him, and he said: \"Say,\" but I did not say anything. Then, he said: \"Say,\" and again, I said nothing. He said: \"Say.\" I replied: What should I say? He said:  \"{Say: \"He is Allah, the One\"} and Al-Mu'awwidhatān (Surat al-Falaq and Surat an-Nās) thrice in the evening and the morning, they will grant you protection from everything.\""
    },
    {
     "t": "h",
@@ -408,6 +474,17 @@
  },
  {
   "k": "sleep",
+  "fadl": {
+   "text": "مَنْ قَرَأَ بِالْآيَتَيْنِ مِنْ آخِرِ سُورَةِ الْبَقَرَةِ فِي لَيْلَةٍ كَفَتَاهُ",
+   "about": "في آخر آيتين من سورة البقرة",
+   "aboutEn": "For the last two verses of Al-Baqarah",
+   "src": "متفق عليه",
+   "grade": "صحيح",
+   "srcEn": "Agreed upon",
+   "gradeEn": "Authentic",
+   "enc": 6274,
+   "en": "Abu Mas‘ūd (may Allah be pleased with him) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"Whoever recites the last two verses of Sūrat al-Baqarah at a night, they will suffice him.\""
+  },
   "title": "أذكار النوم",
   "titleEn": "Before sleep",
   "short": "النوم",
@@ -676,6 +753,17 @@
  },
  {
   "k": "prayer",
+  "fadl": {
+   "text": "غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ",
+   "about": "في التسبيح والتحميد والتكبير، وتمام المئة",
+   "aboutEn": "For the tasbih, tahmid and takbir, and the hundredth",
+   "src": "رواه مسلم",
+   "grade": "صحيح",
+   "srcEn": "Narrated by Muslim",
+   "gradeEn": "Authentic",
+   "enc": 10948,
+   "en": "Abu Hurayrah (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever glorifies Allah directly after each prayer thirty-three times, praises Allah thirty-three times, and proclaims the greatness of Allah thirty-three times, these are ninety-nine, and completes one hundred by saying: La ilāha illallāh wahdahu la sharīka lah, lahu al-mulku wa lahu al-hamdu wa huwa ‘ala kulli shay’in qadīr (There is no god except Allah. He is One and has no partner with Him. To Him belongs sovereignty and to Him belongs praise, and He is Omnipotent over everything), his sins will be forgiven even if they are like the sea foam.\""
+  },
   "title": "الأذكار بعد الصلاة",
   "titleEn": "After the prayer",
   "short": "بعد الصلاة",
@@ -828,7 +916,19 @@
       "n": 4,
       "text": "وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ",
       "tr": "Nor is there to Him any equivalent.\""
-     },
+     }
+    ],
+    "n": 1,
+    "src": "رواه أبو داود والترمذي والنسائي",
+    "grade": "صحيح",
+    "srcEn": "",
+    "gradeEn": "",
+    "enc": 65103,
+    "en": ""
+   },
+   {
+    "t": "q",
+    "verses": [
      {
       "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
       "sura": "الفلق",
@@ -863,7 +963,19 @@
       "n": 5,
       "text": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
       "tr": "And from the evil of an envier when he envies.\""
-     },
+     }
+    ],
+    "n": 1,
+    "src": "رواه أبو داود والترمذي والنسائي",
+    "grade": "صحيح",
+    "srcEn": "",
+    "gradeEn": "",
+    "enc": 65103,
+    "en": ""
+   },
+   {
+    "t": "q",
+    "verses": [
      {
       "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
       "sura": "الناس",
@@ -912,9 +1024,7 @@
     "srcEn": "",
     "gradeEn": "",
     "enc": 65103,
-    "en": "",
-    "how": "الإخلاص والمعوذتان.",
-    "howEn": "Al-Ikhlas, Al-Falaq and An-Nas."
+    "en": ""
    }
   ]
  }

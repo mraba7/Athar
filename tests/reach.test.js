@@ -142,3 +142,18 @@ test('reports are kept (10 a day at most) and delete_me removes me everywhere', 
   assert.equal((await t.db.query('select count(*)::int n from public.profiles where user_id = $1', [a])).rows[0].n, 0);
   assert.equal((await t.db.query('select count(*)::int n from public.reports where user_id is null')).rows[0].n, 10, 'reports stay, without who sent them');
 });
+
+test('adhkar reminders sit beside the seed reminders and go out as kind adhkar', async () => {
+  const t = await freshDb(), a = await t.person();
+  await t.as(a, "select public.save_push('https://push.example/a', 'k', 's')");
+  const at = new Date(Date.now() + 36e5).toISOString();
+  const seedItems = JSON.stringify([{ at, seed: 9, slot: 'sleep' }]);
+  const adh = JSON.stringify([{ at, slot: 'bed' }, { at: new Date(Date.now() + 72e5).toISOString(), slot: 'morning' }, { at, slot: 'fajr' }, { at, slot: 'noon' }]);
+  assert.equal(await one(t, a, 'select public.set_daily($1::jsonb, $2)', [seedItems, 'ar']), 1);
+  assert.equal(await one(t, a, 'select public.set_adhkar($1::jsonb, $2)', [adh, 'ar']), 2, 'only adhkar slots');
+  assert.equal(await one(t, a, 'select public.set_daily($1::jsonb, $2)', [seedItems, 'ar']), 1, 'seed reminders leave adhkar alone');
+  await t.db.query("update public.daily_reminders set due_at = now() - interval '1 minute' where slot in ('sleep', 'bed')");
+  const due = await t.as(null, 'select * from public.due_pushes()');
+  assert.deepEqual(due.map(d => [d.kind, d.slot]).sort(), [['adhkar', 'bed'], ['daily', 'sleep']]);
+  assert.equal(await one(t, a, "select public.set_adhkar('[]'::jsonb, 'ar')"), 0);
+});
