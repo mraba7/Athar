@@ -3,8 +3,8 @@
 // A key Quran Foundation cannot serve (pre-live credentials hold only surahs 1–2 and two
 // reciters) comes back null, and the page plays its fallback for that verse.
 // Secret: QF_CLIENT_SECRET. Optional QF_ENV=production once production access is approved.
-const CLIENT_ID = 'a5a7eb6c-38b1-4303-ac9d-6e03de346e88';
 const LIVE = Deno.env.get('QF_ENV') === 'production';
+const CLIENT_ID = LIVE ? '22b41314-c35f-4660-ae40-ba73fa25abf1' : 'a5a7eb6c-38b1-4303-ac9d-6e03de346e88';
 const TOKEN_URL = LIVE ? 'https://oauth2.quran.foundation/oauth2/token' : 'https://prelive-oauth2.quran.foundation/oauth2/token';
 const API = (LIVE ? 'https://apis.quran.foundation' : 'https://apis-prelive.quran.foundation') + '/content/api/v4';
 const AUDIO_HOST = 'https://verses.quran.com/';

@@ -41,7 +41,8 @@ dhikr goal, a personal message on a sent seed, a teacher/class mode.
   verse-by-verse المعيقلي or الدوسري, so the owner chose السديس and الشريم. Pre-live credentials
   serve only surahs 1–2 and two other reciters; until production access is approved (request it
   in the Quran Foundation developer console, then set the function secret `QF_ENV=production`),
-  every verse falls back to the same reciter on everyayah.com.
+  every verse falls back to the same reciter on everyayah.com. Production access was granted on
+  4 Dec 2026 (client id 22b41314-…); `QF_ENV=production` is set, so verses now come from Quran.com.
 - **Voice messages never leave the phone** except through the share sheet. WhatsApp shows them as
   an audio clip, not a native voice note.
 - **"بصوت قارئ" for hadith was not built**: there are no recordings yet. A reader must record them.
