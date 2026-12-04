@@ -429,3 +429,33 @@ html[dir="ltr"] .ghost-tag { transform: translateX(-50%); }
 .grid { align-items: stretch; }
 .tree-layout > * { min-width: 0; }
 .myname > * { min-width: 0; } .myname input { width: 100%; }
+
+/* ---------- batch 2: install card, daily reminders, counter, saved seeds, first visit ---------- */
+.inst-card { border: 1.5px solid var(--gold); }
+.inst-h { display: flex; align-items: center; gap: 10px; }
+.inst-h h2 { font-family: var(--font-text); font-size: 1.15rem; margin: 0; line-height: 1.35; }
+.inst-ic { width: 40px; height: 40px; flex: none; border-radius: 11px; background: var(--paper); border: 1px solid var(--line); display: grid; place-items: center; }
+.inst-ic svg { width: 26px; height: 26px; }
+.inst-card .sub { margin: 6px 0 10px; color: color-mix(in srgb, var(--ink) 72%, var(--paper)); font-size: .9rem; }
+.inst-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.inst-steps { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 8px; }
+.inst-steps li { counter-increment: s; display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 12px; padding: 8px 10px; font-size: .9rem; }
+.inst-steps li::before { content: counter(s); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--leaf); color: var(--on-leaf); font-size: .78rem; font-weight: 700; }
+.inst-steps .ic { width: 18px; height: 18px; vertical-align: -4px; color: #0a7aff; }
+.toggles { display: grid; border-top: 1px solid var(--line); }
+.tog { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
+input.sw { appearance: none; width: 50px; height: 30px; border-radius: 999px; background: var(--line); position: relative; flex: none; cursor: pointer; transition: background .2s; margin: 0; }
+input.sw::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: inset-inline-start .2s; }
+input.sw:checked { background: var(--leaf); }
+input.sw:checked::after { inset-inline-start: 23px; }
+input.sw:disabled { opacity: .5; }
+input.sw:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.resume { text-align: center; font-size: .9rem; margin: 0; color: var(--leaf); font-weight: 600; }
+.undo { display: flex; justify-content: space-between; align-items: center; background: var(--ink); color: var(--paper); border-radius: 12px; padding: 6px 6px 6px 14px; margin: 0 0 6px; font-size: .9rem; }
+html[dir="rtl"] .undo { padding: 6px 14px 6px 6px; }
+.undo button { border: 0; background: none; color: var(--gold); font-weight: 700; min-height: 40px; padding: 0 12px; }
+.linkish.fav[aria-pressed="true"] { color: var(--flower); }
+.try .matn { font-size: 1.7rem; margin: 4px 0; }
+.try-tap { margin: 6px auto 10px; width: 132px; height: 132px; }
+.try .lead { font-size: 1rem; line-height: 1.8; margin: 4px 0 10px; }
+html[lang="en"] .try .matn { text-align: center; }

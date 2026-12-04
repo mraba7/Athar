@@ -9,7 +9,9 @@ const K = {
   code: 'athar.code', name: 'athar.name', received: 'athar.received', tree: 'athar.tree',
   deeds: 'athar.deeds', acted: 'athar.acted', city: 'athar.city', big: 'athar.big', reciter: 'athar.reciter',
   wird: 'athar.wird', review: 'athar.review', shown: 'athar.shown', push: 'athar.push',
+  favs: 'athar.favs', daily: 'athar.daily', count: 'athar.count', install: 'athar.install', visits: 'athar.visits',
 };
+const DAILY_SLOTS = ['fajr', 'asr', 'maghrib', 'sleep'];
 const RECITERS = ['sudais', 'shuraym'];
 const DAY = 864e5;
 const addDays = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -95,6 +97,22 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     setSeenLeaves(keys) { write(K.shown, JSON.stringify(keys.slice(-3000))); },
 
     /** Whether this phone asked for notifications ('' never, 'on', 'off'). */
+    /** Saved seeds (no limit, newest first). */
+    favs: () => { const f = readJson(K.favs, []); return Array.isArray(f) ? f.filter(Number.isInteger) : []; },
+    toggleFav(i) { const f = this.favs(), on = !f.includes(i); write(K.favs, JSON.stringify(on ? [i, ...f] : f.filter(x => x !== i))); return on; },
+    /** Daily reminder times I chose: some of fajr, asr, maghrib, sleep. */
+    daily: () => { const d = readJson(K.daily, []); return Array.isArray(d) ? d.filter(x => DAILY_SLOTS.includes(x)) : []; },
+    setDaily(list) { write(K.daily, JSON.stringify(list.filter(x => DAILY_SLOTS.includes(x)))); },
+    /** A tasbih left half way: { i, k, day } (kept for the same day only). */
+    count: () => { const c = readJson(K.count, null); return c && Number.isInteger(c.i) && c.k > 0 && c.day === today() ? c : null; },
+    setCount(i, k) { write(K.count, k > 0 ? JSON.stringify({ i, k, day: today() }) : ''); },
+    /** Days on which the site was opened (for "add to home screen" from the second one). */
+    visit() { const v = readJson(K.visits, []), d = today(), list = Array.isArray(v) ? v : []; if (!list.includes(d)) write(K.visits, JSON.stringify([...list, d].slice(-30))); return list.includes(d) ? list.length : list.length + 1; },
+    /** The install card: '' (not yet), 'later:<day>' (hidden until then), 'done'. */
+    install: () => read(K.install) || '',
+    setInstall(v) { write(K.install, v); },
+    laterDay: n => addDays(today(), n),
+    today: () => today(),
     push: () => read(K.push) || '',
     setPush(v) { write(K.push, v); },
 

@@ -150,6 +150,17 @@ export function createBackend({ url, key, load, store, captcha = async () => '' 
       try { return Boolean(await call('remind', { p_seed: seed, p_at: at.toISOString() })); } catch { return false; }
     },
 
+    /** My daily reminders for the coming week (an empty list turns them off), in my language. */
+    async setDaily(items, lang) {
+      if (!enabled) return false;
+      try { return (await call('set_daily', { p_items: items, p_lang: lang })) >= 0; } catch { return false; }
+    },
+    /** The language my notifications are written in. */
+    async setLang(lang) {
+      if (!enabled || !store.code()) return;
+      try { await call('set_lang', { p_lang: lang }); } catch { /* harmless */ }
+    },
+
     /** The page showed `n` leaves: no push needs to announce them again. */
     async seen(n) {
       if (!enabled || !store.code()) return;
