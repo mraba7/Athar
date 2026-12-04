@@ -15,6 +15,7 @@ const st = () => (store ??= createAdhkarStore());
 
 const times = n => (isEn() ? (n === 1 ? 'Once' : `${n} times`)
   : n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : n <= 10 ? `${ar(n)} مرات` : `${ar(n)} مرة`);
+const LONG = 100;                           // letters (diacritics aside): longer texts get the small counter at the bottom
 const AYAH = n => `﴿${ar(n)}﴾`;
 
 /** The four buttons under the prayer times; the one for this moment is marked «الآن». */
@@ -64,13 +65,22 @@ export function renderAdhkar(el, deps, k) {
     return;
   }
   const it = c.items[p.i], want = it.n, pct = (p.n / want * 100).toFixed(1);
+  // A long dhikr would push the circle off the screen: then a small counter stays at the bottom.
+  const long = it.t === 'q' || (it.text || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').length > LONG;
+  const label = want === 1 ? tr('قلتها، التالي', 'Said it, next') : tr('اضغط مع كل مرة', 'Tap each time');
+  const links = `${p.i ? `<button type="button" class="linkish" data-adh-prev>${tr('السابق', 'Back')}</button>` : ''}<button type="button" class="linkish" data-adh-skip>${tr('التالي', 'Skip')}</button>${p.n ? `<button type="button" class="linkish" data-adh-zero>${tr('تصفير', 'Reset')}</button>` : ''}`;
+  const big = `<button type="button" class="tapper ${want === 1 ? 'one' : ''}" id="adh-tap" style="--p:${pct}" aria-label="${label}">
+      <span><b>${want === 1 ? '✓' : ar(p.n)}</b><i>${want === 1 ? tr('اضغط إذا قلتها', 'Tap when said') : `${tr('من', 'of')} ${ar(want)}`}</i></span></button>
+    <p class="adh-tip">${tr('اضغط الدائرة أو أي مكان في الصفحة', 'Tap the circle or anywhere on the page')}</p>
+    <div class="tap-row">${links}</div>`;
+  const dock = `<div class="adh-dock"><button type="button" class="tapper sm ${want === 1 ? 'one' : ''}" id="adh-tap" style="--p:${pct}" aria-label="${label}">
+      <span><b>${want === 1 ? '✓' : ar(p.n)}</b>${want > 1 ? `<i>${tr('من', 'of')} ${ar(want)}</i>` : ''}</span></button>
+    <div class="adh-dock-t"><b>${want === 1 ? tr('اضغط إذا قلتها', 'Tap when said') : tr('اضغط في أي مكان', 'Tap anywhere')}</b><div class="tap-row">${links}</div></div></div>`;
   el.innerHTML = `<div class="col adh-page">${head}
     <div class="adh-prog" role="progressbar" aria-label="${tr('التقدّم', 'Progress')}" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${p.i}"><i style="width:${(p.i / all * 100).toFixed(1)}%"></i></div>
     <p class="adh-pn" aria-live="polite"><span>${tr('الذكر', 'Dhikr')} ${ar(p.i + 1)} ${tr('من', 'of')} ${ar(all)}</span><b>${want > 1 ? `${ar(p.n)} ${tr('من', 'of')} ` : ''}${times(want)}</b></p>
     <article class="adh-card">${itemHtml(it)}</article>
-    <button type="button" class="tapper ${want === 1 ? 'one' : ''}" id="adh-tap" style="--p:${pct}" aria-label="${want === 1 ? tr('قلتها، التالي', 'Said it, next') : tr('اضغط مع كل مرة', 'Tap each time')}">
-      <span><b>${want === 1 ? '✓' : ar(p.n)}</b><i>${want === 1 ? tr('اضغط إذا قلتها', 'Tap when said') : `${tr('من', 'of')} ${ar(want)} · ${tr('اضغط هنا أو في أي مكان', 'tap here or anywhere')}`}</i></span></button>
-    <div class="tap-row">${p.i ? `<button type="button" class="linkish" data-adh-prev>${tr('السابق', 'Back')}</button>` : ''}<button type="button" class="linkish" data-adh-skip>${tr('التالي', 'Skip')}</button>${p.n ? `<button type="button" class="linkish" data-adh-zero>${tr('تصفير', 'Reset')}</button>` : ''}</div></div>`;
+    ${long ? dock : big}</div>`;
 }
 
 /** Taps anywhere on the page count, except on its links and buttons. */
