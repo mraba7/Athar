@@ -4,6 +4,7 @@ plain spelling, so it always matches what the page shows.
 
 Sources:
   HS — ابن حجر، «هدي الساري» مقدمة فتح الباري، الفصل الخامس (ar.wikisource.org)
+  NH — ابن الأثير، «النهاية في غريب الحديث والأثر» (shamela.ws/book/23691)
   BZ — الشيخ ابن باز، فتوى «معنى حديث: اللهم إني أعوذ بك من الهم» (binbaz.org.sa)
 
     python3 -I tools/build_meanings.py && npm test
@@ -27,9 +28,11 @@ def nmap(s):
     return ''.join(out), idx
 
 HS = 'ابن حجر، هدي الساري (مقدمة فتح الباري)'
+NH = 'ابن الأثير، النهاية في غريب الحديث والأثر'
 BZ = 'الشيخ ابن باز، فتوى «معنى حديث: اللهم إني أعوذ بك من الهم»'
 # seed number, the word or phrase as spelt plainly, meaning (verbatim), source
 M = [
+    (3, 'ابوء لك بنعمتك', 'أي ألتزم وأرجع وأقر، وأصل البواء اللزوم', NH),
     (7, 'ضلع الدين', 'ضلع الدين بفتحتين أي شدته', HS),
     (7, 'غلبه الرجال', 'قهرهم', BZ),
     (8, 'والعفاف', 'العفة وهي الكف عما لا يحل', HS),

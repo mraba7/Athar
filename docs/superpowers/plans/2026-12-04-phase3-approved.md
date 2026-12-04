@@ -49,7 +49,7 @@ dhikr goal, a personal message on a sent seed, a teacher/class mode.
 - **Meanings come from Ibn Hajar's «هدي الساري» glossary** (Wikisource), plus one from Sheikh Ibn
   Baz. The owner first chose الدرر السنية, but dorar.net refuses automated reading, and reading it
   through our server was refused as getting round that block; he then chose the classical
-  sources. `tools/build_meanings.py` holds each entry with its source; 24 entries in 20 seeds,
+  sources. `tools/build_meanings.py` holds each entry with its source; 25 entries in 21 seeds (one from Ibn al-Athir's النهاية),
   waiting for the owner's review before they go live.
 - **Without a server or a push key** the site behaves as before: no reach box, pledges asked on the
   next visit. Everything else works offline.
