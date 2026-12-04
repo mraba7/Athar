@@ -134,3 +134,12 @@ test('the tree hides people who only opened a seed, unless it went on from them'
   ];
   assert.deepEqual(visiblePeople(P).map(p => [p.key, p.via]), [[1, -1], [3, 0], [4, 1], [5, 0]]);
 });
+
+test('the anonymous sign-in carries the bot-check token when there is one', async () => {
+  const fake = fakeClient({ answers: { my_code: 'abcdef' } });
+  let got;
+  fake.auth.signInAnonymously = async opts => { got = opts; return { data: { session: {} }, error: null }; };
+  const be = createBackend({ url: 'https://x.supabase.co', key: 'k', load: async () => fake, store: createStore(memory()), captcha: async () => 'tok-1' });
+  await be.code();
+  assert.deepEqual(got, { options: { captchaToken: 'tok-1' } });
+});

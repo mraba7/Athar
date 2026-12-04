@@ -4,7 +4,7 @@
 """
 from playwright.sync_api import sync_playwright
 B = 'http://localhost:8080'
-CONFIG = "export const SUPABASE_URL = 'http://localhost:54321';\nexport const SUPABASE_KEY = 'test-key';\nexport const PUSH_KEY = '';\n"
+CONFIG = "export const SUPABASE_URL = 'http://localhost:54321';\nexport const SUPABASE_KEY = 'test-key';\nexport const PUSH_KEY = '';\nexport const TURNSTILE_KEY = '';\n"
 errors = []
 
 def person(browser, intro_seen=True):
