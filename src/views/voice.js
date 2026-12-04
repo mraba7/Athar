@@ -40,7 +40,7 @@ export function wireVoice(root, seed, send) {
   async function start() {
     msg.textContent = '';
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch { time.textContent = tr('ما قدرنا نفتح المايك. اسمح للموقع باستخدامه من إعدادات المتصفح ثم جرّب.', 'Could not open the microphone. Allow it in your browser settings, then try again.'); return; }
+    catch { time.textContent = tr('تعذّر فتح الميكروفون. اسمح للموقع باستخدامه من إعدادات المتصفح ثم حاول مجددًا.', 'Could not open the microphone. Allow it in your browser settings, then try again.'); return; }
     const type = kind();
     recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     chunks = [];
@@ -52,7 +52,7 @@ export function wireVoice(root, seed, send) {
     let k = 0, sec = 0;
     timers.push(setInterval(() => { if (k < words.length) words[k++].classList.add('on'); }, pace));
     timers.push(setInterval(() => {
-      sec++; time.textContent = `${mmss(sec)} · ${tr('اضغط المربّع إذا خلصت', 'tap the square when done')}`;
+      sec++; time.textContent = `${mmss(sec)} · ${tr('اضغط المربّع عند الانتهاء', 'tap the square when done')}`;
       if (sec >= MAX_SECONDS) stop();
     }, 1000));
   }
@@ -61,7 +61,7 @@ export function wireVoice(root, seed, send) {
     release();
     const type = recorder.mimeType || 'audio/webm', ext = type.includes('mp4') ? 'm4a' : 'webm';
     const blob = new Blob(chunks, { type });
-    if (!blob.size) { time.textContent = tr('التسجيل فاضي، جرّب مرة ثانية.', 'The recording is empty; try again.'); return; }
+    if (!blob.size) { time.textContent = tr('التسجيل فارغ، حاول مرة أخرى.', 'The recording is empty; try again.'); return; }
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(blob);
     file = new File([blob], `athar-${seed.ref}.${ext}`, { type });
@@ -69,7 +69,7 @@ export function wireVoice(root, seed, send) {
     audio.addEventListener('loadedmetadata', () => { if (Number.isFinite(audio.duration)) root.querySelector('#vlen').textContent = mmss(Math.round(audio.duration)); });
     audio.addEventListener('timeupdate', () => { if (audio.duration) root.querySelector('#vbar').style.width = (audio.currentTime / audio.duration * 100) + '%'; });
     audio.addEventListener('ended', () => { root.querySelector('#vplay').innerHTML = ICON_PLAY; });
-    time.textContent = tr('اسمع تسجيلك، وإذا عجبك أرسله.', 'Listen back, and send it if you like it.');
+    time.textContent = tr('استمع إلى تسجيلك، ثم أرسله إن أعجبك.', 'Listen back, and send it if you like it.');
     back.hidden = false;
   }
 

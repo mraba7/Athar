@@ -1,12 +1,16 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v7';
+const CACHE = 'athar-v8';
 const SHELL = [
   './',
   'index.html',
   'styles/app.css',
+  'styles/fonts.css',
+  'fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
+  'fonts/amiri-arabic-400-normal.woff2',
   'data/seeds.json',
   'data/meanings.json',
+  'data/explain.json',
   'data/seeds.en.json',
   'manifest.webmanifest',
   'icons/icon.svg',
@@ -42,7 +46,6 @@ const SHELL = [
   'src/views/tree.js',
   'src/views/voice.js',
 ];
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
@@ -90,7 +93,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (FONT_HOSTS.includes(url.hostname)) e.respondWith(cacheFirst(req));
+  // Fonts never change under the same name: from the cache first.
+  if (url.origin === self.location.origin && url.pathname.includes('/fonts/')) e.respondWith(cacheFirst(req));
   else if (url.origin === self.location.origin) e.respondWith(networkFirst(req, url));
 });
 
@@ -109,7 +113,7 @@ const W = {
   ar: { app: 'سلسلة الأثر', ask: t => t ? `«${t}»: هل عملت بها؟` : 'هل عملت بالبذرة التي نويتها؟', yes: 'نعم، الحمد لله', later: 'ليس بعد',
     grow: n => n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${AR(n)} أوراق جديدة في شجرتك 🌱`,
     slot: { fajr: 'بذرة الصباح', asr: 'بذرة العصر', maghrib: 'بذرة المساء', sleep: 'قبل النوم' }, daily: (s, t) => `🌱 ${s}: «${t}». افتحها واعمل بها.` },
-  en: { app: 'Athar Chain', ask: t => t ? `“${t}”: did you do it?` : 'Did you do the seed you intended?', yes: 'Yes, alhamdulillah', later: 'Not yet',
+  en: { app: 'Daily Athar', ask: t => t ? `“${t}”: did you do it?` : 'Did you do the seed you intended?', yes: 'Yes, alhamdulillah', later: 'Not yet',
     grow: n => n === 1 ? 'A new leaf grew on your tree 🌱' : `${n} new leaves grew on your tree 🌱`,
     slot: { fajr: 'Morning seed', asr: 'Afternoon seed', maghrib: 'Evening seed', sleep: 'Before sleep' }, daily: (s, t) => `🌱 ${s}: “${t}”. Open it and act on it.` },
 };

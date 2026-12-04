@@ -22,9 +22,9 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../icons/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="../../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/amiri-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles/fonts.css">
 <link rel="stylesheet" href="../../styles/app.css">
 <!-- preload:start -->
 <link rel="modulepreload" href="../../src/backend.js">
@@ -63,7 +63,7 @@
 <div class="bar"><div class="wrap">
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V15" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M16 17C7 17 4 11 4 5c8 0 12 4 12 12z" fill="var(--leaf)"/><path d="M16 21c7 0 11-4 11-10-7 0-11 4-11 10z" fill="var(--leaf-2)"/></svg>
-    <span data-en="Athar Chain">سلسلة الأثر</span>
+    <span data-en="Daily Athar">سلسلة الأثر</span>
   </div>
 
   <div class="set-wrap">
@@ -132,8 +132,10 @@
 </main>
 
 <footer><div class="wrap">
-  <p data-en="Hadith texts are copied word for word from Sahih al-Bukhari and Sahih Muslim; verses are the King Fahd Complex Mushaf (Uthmani script). English: Sahih International for the Quran, and the published English editions of the two Sahihs.">نصوص الأحاديث منقولة حرفياً من صحيح البخاري وصحيح مسلم، والآيات من مصحف المدينة (مجمع الملك فهد) بالرسم العثماني.</p>
-  <p><button type="button" class="linkish" id="replay" data-en="How does it work?">كيف يعمل الموقع؟</button></p>
+  <p data-en="Hadith texts are copied word for word from Sahih al-Bukhari and Sahih Muslim; verses are the King Fahd Complex Mushaf. English: Saheeh International via QuranEnc.com, and HadeethEnc.com where its wording matches ours.">نصوص الأحاديث منقولة حرفياً من صحيح البخاري وصحيح مسلم، والآيات من مصحف المدينة (مجمع الملك فهد) بالرسم العثماني.</p>
+  <p class="foot-links"><button type="button" class="linkish" id="replay" data-en="How does it work?">كيف يعمل الموقع؟</button>
+    <button type="button" class="linkish" id="about-btn" data-en="About">عن الموقع</button>
+    <button type="button" class="linkish" id="privacy-btn" data-en="Privacy">الخصوصية</button></p>
 </div></footer>
 
 <nav class="bottom" aria-label="التنقل" data-en-aria="Navigation">
