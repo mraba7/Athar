@@ -72,7 +72,7 @@ export function drawOg(canvas, seed, en = null) {
     g.direction = 'ltr'; g.font = `26px ${F_UI}`; g.fillStyle = GOLD; g.textAlign = 'right';
     g.fillText(isQ(seed) ? `Quran, ${en.sura} ${seed.ref.slice(1)}` : en.srcShort, OG_W - PAD, 578, INNER / 2);
     g.font = `700 36px ${F_TEXT}`; g.fillStyle = TEXT; g.textAlign = 'left';
-    mark(g, PAD, 545, 38); g.fillText('Athar Chain', PAD + 46, 580);
+    mark(g, PAD, 545, 38); g.fillText('Daily Athar', PAD + 46, 580);
     return { whole: Boolean(L) };
   }
 

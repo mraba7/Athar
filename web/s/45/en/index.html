@@ -3,30 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dusting the bed before sleep · Athar Chain</title>
-<meta name="description" content="Narrated Abu Huraira: The Prophet (ﷺ) said, &quot;When anyone of you go to bed, he should shake out his bed with the inside of his waist sheet, for he does not know what has come on to it after him, and then he should say: 'Bismika Rabbi Wada`tu Janbi wa bika arfa'uhu, In amsakta nafs…">
+<title>Dusting the bed before sleep · Daily Athar</title>
+<meta name="description" content="Dust off your bed before sleeping, then say the dua.">
 <meta name="athar-seed" content="45"><meta name="athar-lang" content="en">
-<link rel="canonical" href="https://mraba7.github.io/Athar/s/45/en/">
-<meta property="og:title" content="Dusting the bed before sleep · Athar Chain">
-<meta property="og:description" content="Narrated Abu Huraira: The Prophet (ﷺ) said, &quot;When anyone of you go to bed, he should shake out his bed with the inside of his waist sheet, for he does not know what has come on to it after him, and then he should say: 'Bismika Rabbi Wada`tu Janbi wa bika arfa'uhu, In amsakta nafs…">
+<link rel="canonical" href="https://dailyathar.com/s/45/en/">
+<meta property="og:title" content="Dusting the bed before sleep · Daily Athar">
+<meta property="og:description" content="Dust off your bed before sleeping, then say the dua.">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://mraba7.github.io/Athar/s/45/en/">
-<meta property="og:image" content="https://mraba7.github.io/Athar/og/en/45.jpg">
+<meta property="og:url" content="https://dailyathar.com/s/45/en/">
+<meta property="og:image" content="https://dailyathar.com/og/en/45.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Dusting the bed before sleep · Athar Chain">
-<meta property="og:site_name" content="Athar Chain">
+<meta property="og:image:alt" content="Dusting the bed before sleep · Daily Athar">
+<meta property="og:site_name" content="Daily Athar">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1F6A45">
 <link rel="manifest" href="../../../manifest.webmanifest">
 <link rel="icon" href="../../../icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../../icons/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="../../../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../fonts/amiri-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../styles/fonts.css">
 <link rel="stylesheet" href="../../../styles/app.css">
 <!-- preload:start -->
+<link rel="modulepreload" href="../../../src/adhkar.js">
 <link rel="modulepreload" href="../../../src/backend.js">
 <link rel="modulepreload" href="../../../src/config.js">
 <link rel="modulepreload" href="../../../src/daily.js">
@@ -50,6 +51,7 @@
 <link rel="modulepreload" href="../../../src/time.js">
 <link rel="modulepreload" href="../../../src/util.js">
 <link rel="modulepreload" href="../../../src/views/act.js">
+<link rel="modulepreload" href="../../../src/views/adhkar.js">
 <link rel="modulepreload" href="../../../src/views/home.js">
 <link rel="modulepreload" href="../../../src/views/library.js">
 <link rel="modulepreload" href="../../../src/views/parts.js">
@@ -63,7 +65,7 @@
 <div class="bar"><div class="wrap">
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V15" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M16 17C7 17 4 11 4 5c8 0 12 4 12 12z" fill="var(--leaf)"/><path d="M16 21c7 0 11-4 11-10-7 0-11 4-11 10z" fill="var(--leaf-2)"/></svg>
-    <span data-en="Athar Chain">سلسلة الأثر</span>
+    <span data-en="Daily Athar">سلسلة الأثر</span>
   </div>
 
   <div class="set-wrap">
@@ -85,6 +87,7 @@
         <div id="times"></div>
         <p class="done-line" id="done-line" hidden></p>
       </div>
+      <div id="adhkar"></div>
       <div id="season"></div>
       <div id="install"></div>
       <div id="wird"></div>
@@ -129,11 +132,14 @@
   </section>
 
   <section id="v-tree" class="wrap" hidden></section>
+  <section id="v-adhkar" class="wrap" hidden></section>
 </main>
 
 <footer><div class="wrap">
-  <p data-en="Hadith texts are copied word for word from Sahih al-Bukhari and Sahih Muslim; verses are the King Fahd Complex Mushaf (Uthmani script). English: Sahih International for the Quran, and the published English editions of the two Sahihs.">نصوص الأحاديث منقولة حرفياً من صحيح البخاري وصحيح مسلم، والآيات من مصحف المدينة (مجمع الملك فهد) بالرسم العثماني.</p>
-  <p><button type="button" class="linkish" id="replay" data-en="How does it work?">كيف يعمل الموقع؟</button></p>
+  <p data-en="Hadith texts are copied word for word from Sahih al-Bukhari and Sahih Muslim, and the adhkar from HadeethEnc.com with their grade; verses are the King Fahd Complex Mushaf. English: Saheeh International via QuranEnc.com, and HadeethEnc.com where its wording matches ours.">نصوص الأحاديث منقولة حرفياً من صحيح البخاري وصحيح مسلم، والأذكار من موسوعة الأحاديث النبوية (HadeethEnc) مع درجتها، والآيات من مصحف المدينة (مجمع الملك فهد) بالرسم العثماني.</p>
+  <p class="foot-links"><button type="button" class="linkish" id="replay" data-en="How does it work?">كيف يعمل الموقع؟</button>
+    <button type="button" class="linkish" id="about-btn" data-en="About">عن الموقع</button>
+    <button type="button" class="linkish" id="privacy-btn" data-en="Privacy">الخصوصية</button></p>
 </div></footer>
 
 <nav class="bottom" aria-label="التنقل" data-en-aria="Navigation">

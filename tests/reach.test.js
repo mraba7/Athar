@@ -118,3 +118,27 @@ test('saved seeds are kept with my account: cleaned, deduplicated, in order, min
   await t.as(a, "select public.set_saved('{}'::int[])");
   assert.deepEqual(await one(t, a, 'select public.my_saved()'), []);
 });
+
+test('names: offensive words and odd characters are refused; ordinary names pass', async () => {
+  const t = await freshDb(), a = await t.person();
+  for (const ok of ['أبو خالد', 'زبير', 'كسبان', 'Sara M.', 'Ahmed_99', 'عبدالله']) {
+    assert.equal(await one(t, a, 'select public.set_name($1)', [ok]), ok, ok);
+  }
+  for (const bad of ['شرموطة', 'أبو زب', 'fucker', 'www.site', 'x', '<b>hi</b>', 'كُسّ']) {
+    await assert.rejects(() => t.as(a, 'select public.set_name($1)', [bad]), /name_refused/, bad);
+  }
+  assert.equal(await one(t, a, 'select public.set_name($1)', ['']), null, 'clearing the name is fine');
+});
+
+test('reports are kept (10 a day at most) and delete_me removes me everywhere', async () => {
+  const t = await freshDb(), a = await t.person(), b = await t.person();
+  assert.equal(await one(t, a, 'select public.report($1, $2, $3)', [5, 'خطأ في التشكيل', 'ar']), true);
+  assert.equal(await one(t, a, 'select public.report($1, $2, $3)', [5, 'x', 'ar']), false, 'too short');
+  for (let k = 0; k < 9; k++) await t.as(a, 'select public.report($1, $2, $3)', [5, 'ملاحظة رقم ' + k, 'ar']);
+  assert.equal(await one(t, a, 'select public.report($1, $2, $3)', [5, 'الحادية عشرة', 'ar']), false, 'ten a day');
+  const code = await one(t, a, 'select public.my_code()');
+  await t.as(b, 'select public.open_seed($1, 3)', [code]);
+  assert.equal(await one(t, a, 'select public.delete_me()'), true);
+  assert.equal((await t.db.query('select count(*)::int n from public.profiles where user_id = $1', [a])).rows[0].n, 0);
+  assert.equal((await t.db.query('select count(*)::int n from public.reports where user_id is null')).rows[0].n, 10, 'reports stay, without who sent them');
+});

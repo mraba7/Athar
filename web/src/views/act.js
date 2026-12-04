@@ -31,7 +31,7 @@ export async function verseUrls(reciter, verses) {
 
 export const holdHtml = seconds => `<button type="button" class="hold" id="hold" aria-describedby="hold-msg">
     <span class="fill" id="hold-fill"></span><span class="lab" id="hold-lab">اضغط مطوّلاً وأنت تقولها</span></button>
-  <p class="hold-msg" id="hold-msg">${tr(`خلّ إصبعك على الزر لين تكمل الدعاء (${ar(seconds)} ثوانٍ تقريباً).`, `Keep your finger on the button until you finish the dua (about ${seconds} seconds).`)}</p>`;
+  <p class="hold-msg" id="hold-msg">${tr(`أبقِ إصبعك على الزر حتى تُتمّ الدعاء (${ar(seconds)} ثوانٍ تقريباً).`, `Keep your finger on the button until you finish the dua (about ${seconds} seconds).`)}</p>`;
 
 /** Wire the hold button: it fills over `seconds` while held; letting go early starts again. */
 export function wireHold(btn, seconds, onDone) {
@@ -58,7 +58,7 @@ export function wireHold(btn, seconds, onDone) {
     if (!t0) return;
     t0 = 0; fill.style.width = '0'; btn.classList.remove('go');
     lab.textContent = tr('اضغط مطوّلاً وأنت تقولها', 'Press and hold while you say it');
-    msg.textContent = tr('خلّ إصبعك ضاغطاً لين تكمل الدعاء كاملاً.', 'Keep holding until you finish the whole dua.');
+    msg.textContent = tr('أبقِ إصبعك ضاغطًا حتى تُتمّ الدعاء كاملًا.', 'Keep holding until you finish the whole dua.');
   };
   btn.addEventListener('pointerdown', start);
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => stop(false));

@@ -1,17 +1,23 @@
 // Offline support. Our own files: the network first, the saved copy when offline, so a new
 // version reaches visitors on their next visit. Fonts never change: saved copy first.
-const CACHE = 'athar-v7';
+const CACHE = 'athar-v9';
 const SHELL = [
   './',
   'index.html',
   'styles/app.css',
+  'styles/fonts.css',
+  'fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
+  'fonts/amiri-arabic-400-normal.woff2',
   'data/seeds.json',
   'data/meanings.json',
+  'data/explain.json',
+  'data/adhkar.json',
   'data/seeds.en.json',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',
   'icons/icon-192.png',
+  'src/adhkar.js',
   'src/backend.js',
   'src/config.js',
   'src/daily.js',
@@ -35,6 +41,7 @@ const SHELL = [
   'src/time.js',
   'src/util.js',
   'src/views/act.js',
+  'src/views/adhkar.js',
   'src/views/home.js',
   'src/views/library.js',
   'src/views/parts.js',
@@ -42,7 +49,6 @@ const SHELL = [
   'src/views/tree.js',
   'src/views/voice.js',
 ];
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
@@ -90,7 +96,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (FONT_HOSTS.includes(url.hostname)) e.respondWith(cacheFirst(req));
+  // Fonts never change under the same name: from the cache first.
+  if (url.origin === self.location.origin && url.pathname.includes('/fonts/')) e.respondWith(cacheFirst(req));
   else if (url.origin === self.location.origin) e.respondWith(networkFirst(req, url));
 });
 
@@ -108,10 +115,12 @@ const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const W = {
   ar: { app: 'سلسلة الأثر', ask: t => t ? `«${t}»: هل عملت بها؟` : 'هل عملت بالبذرة التي نويتها؟', yes: 'نعم، الحمد لله', later: 'ليس بعد',
     grow: n => n === 1 ? 'نبتت ورقة جديدة في شجرتك 🌱' : `نبتت ${AR(n)} أوراق جديدة في شجرتك 🌱`,
-    slot: { fajr: 'بذرة الصباح', asr: 'بذرة العصر', maghrib: 'بذرة المساء', sleep: 'قبل النوم' }, daily: (s, t) => `🌱 ${s}: «${t}». افتحها واعمل بها.` },
-  en: { app: 'Athar Chain', ask: t => t ? `“${t}”: did you do it?` : 'Did you do the seed you intended?', yes: 'Yes, alhamdulillah', later: 'Not yet',
+    slot: { fajr: 'بذرة الصباح', asr: 'بذرة العصر', maghrib: 'بذرة المساء', sleep: 'قبل النوم' }, daily: (s, t) => `🌱 ${s}: «${t}». افتحها واعمل بها.`,
+    adhkar: { fajr: '🌱 حان وقت أذكار الصباح. اضغط وابدأ العدّ.', asr: '🌱 حان وقت أذكار المساء. اضغط وابدأ العدّ.', sleep: '🌱 أذكار النوم جاهزة. اضغط وابدأ العدّ.' } },
+  en: { app: 'Daily Athar', ask: t => t ? `“${t}”: did you do it?` : 'Did you do the seed you intended?', yes: 'Yes, alhamdulillah', later: 'Not yet',
     grow: n => n === 1 ? 'A new leaf grew on your tree 🌱' : `${n} new leaves grew on your tree 🌱`,
-    slot: { fajr: 'Morning seed', asr: 'Afternoon seed', maghrib: 'Evening seed', sleep: 'Before sleep' }, daily: (s, t) => `🌱 ${s}: “${t}”. Open it and act on it.` },
+    slot: { fajr: 'Morning seed', asr: 'Afternoon seed', maghrib: 'Evening seed', sleep: 'Before sleep' }, daily: (s, t) => `🌱 ${s}: “${t}”. Open it and act on it.`,
+    adhkar: { fajr: '🌱 Time for the morning adhkar. Tap to start counting.', asr: '🌱 Time for the evening adhkar. Tap to start counting.', sleep: '🌱 Your bedtime adhkar are ready. Tap to start counting.' } },
 };
 
 self.addEventListener('push', e => {
@@ -126,6 +135,10 @@ self.addEventListener('push', e => {
         ...base, body: w.ask(title), tag: `remind-${msg.seed}`, data: { kind: 'remind', seed: msg.seed },
         actions: [{ action: 'yes', title: w.yes }, { action: 'later', title: w.later }],
       });
+    }
+    // After Fajr, after Asr and before sleep the reminder opens that time's adhkar.
+    if (msg.kind === 'daily' && w.adhkar[msg.slot]) {
+      return self.registration.showNotification(w.app, { ...base, body: w.adhkar[msg.slot], tag: 'daily', data: { kind: 'adhkar', slot: msg.slot } });
     }
     if (msg.kind === 'daily' && msg.seed) {
       const title = await seedTitle(msg.seed, en);
@@ -143,7 +156,8 @@ self.addEventListener('notificationclick', e => {
   const d = e.notification.data || {};
   if (e.action === 'later') return;
   const path = d.kind === 'remind' ? (e.action === 'yes' ? `./?did=${d.seed}` : `./?ask=${d.seed}`)
-    : d.kind === 'daily' ? `./?seed=${d.seed}` : './#my-tree';
+    : d.kind === 'daily' ? `./?seed=${d.seed}`
+    : d.kind === 'adhkar' ? `./#adhkar/${{ fajr: 'morning', asr: 'evening', sleep: 'sleep' }[d.slot] || 'morning'}` : './#my-tree';
   const url = new URL(path, self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const open = list.find(c => c.url.startsWith(self.registration.scope));

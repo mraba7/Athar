@@ -3,8 +3,8 @@ import { isEn } from './i18n.js';
 import { ar } from './util.js';
 import { isQ, srcLabel, ayahRef } from './seeds.js';
 
-/** Site host. The free trial address until the domain is chosen; change it here only. */
-export const SITE = 'mraba7.github.io/Athar';
+/** Site host. Change it here only: build_pages.py reads it too. */
+export const SITE = 'dailyathar.com';
 
 // A verse card holds whole verses only; a new card starts when the next verse would pass this length.
 const CARD_CHARS = 380;
@@ -27,7 +27,7 @@ export function waText(seed, link) {
     : `${seed.text}\n${seed.nar} · ${srcLabel(seed)}`;
   if (isEn()) {
     const t = seed.en?.tr ? `\n\n“${seed.en.tr}” (${seed.en.trBy})` : '';
-    return `A seed from Athar Chain 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}`;
+    return `A seed from Daily Athar 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}${t}\n\nAct on it, then confirm here:\n${link}`;
   }
   return `بذرة من «سلسلة الأثر» 🌱\n\n${seed.title}\n${seed.pre ? seed.pre + '\n' : ''}${body}\n\nاعمل بها ثم أكّد من هنا:\n${link}`;
 }

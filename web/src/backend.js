@@ -177,9 +177,20 @@ export function createBackend({ url, key, load, store, captcha = async () => '' 
     },
 
     /** Save (or clear) the name shown to people linked with me. → true when saved. */
+    /** → true, false (could not save) or 'refused' (the name is not allowed). */
     async setName(name) {
       if (!enabled) return false;
-      try { store.setName(await call('set_name', { p_name: name })); return true; } catch { return false; }
+      try { store.setName(await call('set_name', { p_name: name })); return true; } catch (e) { return /name_refused/.test(String(e?.message)) ? 'refused' : false; }
+    },
+    /** «لقيت خطأ؟»: a short note about seed n (from 1). */
+    async report(n, body, lang) {
+      if (!enabled) return false;
+      try { return (await call('report', { p_seed: n, p_body: body, p_lang: lang })) === true; } catch { return false; }
+    },
+    /** Remove everything the server keeps about me. */
+    async deleteMe() {
+      if (!enabled || !store.code()) return true;
+      try { return (await call('delete_me')) === true; } catch { return false; }
     },
   };
 }

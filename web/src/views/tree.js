@@ -36,19 +36,21 @@ let deps, root, sel = -1, raf = 0, lastFrame = 0;
 let fresh = null, grownAt = 0;       // leaves growing right now, and when they started
 
 const people = () => visiblePeople(deps.store.people());
+/** The shape shown: always the tree until the first leaf. */
+const viz = () => (people().length ? deps.store.viz() : 'tree');
 const GHOST_LEAVES = [[85,92],[70,105],[98,80],[210,68],[225,82],[196,58],[122,48],[110,62],[136,40],[160,62],[175,48],[150,30],[100,110],[230,100],[185,90]];
 /** Before the first leaf: a faint full tree behind the real one, clearly marked as an example. */
 const ghostSvg = () => `<svg class="ghost" viewBox="0 0 300 300" aria-hidden="true"><g>
   <path d="M150 290 C150 220 148 160 150 100" stroke="var(--bark)" stroke-width="10" stroke-linecap="round" fill="none"/>
   <path d="M150 170 C120 150 100 140 85 112 M150 140 C178 125 196 110 210 85 M150 115 C140 95 130 82 122 62" stroke="var(--bark)" stroke-width="5" stroke-linecap="round" fill="none"/>
   ${GHOST_LEAVES.map(([x, y], i) => `<ellipse cx="${x}" cy="${y + 12}" rx="12" ry="7" transform="rotate(${i * 37} ${x} ${y + 12})" fill="var(${i % 5 === 0 ? '--flower' : '--leaf'})"/>`).join('')}
-</g></svg><span class="ghost-tag">${tr('مثال: هكذا تصير شجرتك', 'Example: how your tree will look')}</span>`;
+</g></svg><span class="ghost-tag">${tr('مثال: هكذا تصبح شجرتك', 'Example: how your tree will look')}</span>`;
 
 const shape = (P, deeds, viz) => (viz === 'tree' ? { roots: deeds, depth: P.length ? 4 : depthFor(deeds) } : {});
 const opts = t => {
   const k = fresh ? Math.min(1, Math.max(0, (t - grownAt) / GROW_MS)) : 1;
   if (fresh && k >= 1 && t) fresh = null;
-  return { t, k: 1 - Math.pow(1 - k, 3), fresh, sel, seeds: deps.seeds, count: n => count(n, VIZ.wheat.words), ...shape(people(), deps.store.deeds(), deps.store.viz()) };
+  return { t, k: 1 - Math.pow(1 - k, 3), fresh, sel, seeds: deps.seeds, count: n => count(n, VIZ.wheat.words), ...shape(people(), deps.store.deeds(), viz()) };
 };
 
 /** The small tree on the home page: my deeds as roots, the people I reached as leaves. */
@@ -69,7 +71,7 @@ export function growNew() {
 }
 
 function draw(t = 0) {
-  const v = VIZ[deps.store.viz()], cv = root.querySelector('#tree');
+  const v = VIZ[viz()], cv = root.querySelector('#tree');
   if (v.draw && !cv.hidden) cv._pts = v.draw(cv, people(), opts(t));
 }
 
@@ -80,7 +82,7 @@ function loop(now) {
 
 function info() {
   const el = root.querySelector('#leaf-info'), P = people(), p = P[sel];
-  if (!p) { el.innerHTML = `<span class="muted">${P.length ? VIZ[deps.store.viz()].hint : deps.store.deeds() ? tr('الجذور أعمالك أنت. وكل من يعمل ببذرة أرسلتها تنبت له ورقة.', 'The roots are your own deeds. Everyone who acts on a seed you sent grows a leaf.') : ''}</span>`; return; }
+  if (!p) { el.innerHTML = `<span class="muted">${P.length ? VIZ[viz()].hint : deps.store.deeds() ? tr('الجذور أعمالك أنت. وكل من يعمل ببذرة أرسلتها تنبت له ورقة.', 'The roots are your own deeds. Everyone who acts on a seed you sent grows a leaf.') : ''}</span>`; return; }
   const via = p.via < 0 ? tr('منك مباشرة', 'directly from you') : tr('عن طريق ', 'through ') + esc(nm(P[p.via]));
   el.innerHTML = isEn() ? `<b>${esc(nm(p))}</b> <span class="muted">· link ${p.ring}</span><br>Seed: “${esc(deps.seeds[p.seed].title)}”, reached them ${via}.<br><span class="muted">Status: ${STAGE_TXT[p.stage]}.</span>`
     : `<b>${esc(nm(p))}</b> <span class="muted">· الحلقة ${ar(p.ring)}</span><br>البذرة: «${esc(deps.seeds[p.seed].title)}»، وصلت ${via}.<br><span class="muted">الحالة: ${STAGE_TXT[p.stage]}.</span>`;
@@ -111,7 +113,7 @@ const nameForm = () => !deps.backend.enabled ? '' : `<form class="myname" id="my
     <p class="tiny" id="name-msg" role="status">${NAME_NOTE}</p></form>`;
 
 function side() {
-  const all = deps.store.people(), P = people(), v = VIZ[deps.store.viz()], el = root.querySelector('#tree-side'), deeds = deps.store.deeds();
+  const all = deps.store.people(), P = people(), v = VIZ[viz()], el = root.querySelector('#tree-side'), deeds = deps.store.deeds();
   if (!all.length) {
     el.innerHTML = deeds
       ? `<p class="reach">${tr('بدأت شجرتك 🌱', 'Your tree has started 🌱')}</p>
@@ -135,7 +137,9 @@ function side() {
 
 /** Redraw the whole page for the current drawing choice and data. */
 export function renderTree() {
-  const key = deps.store.viz(), v = VIZ[key], isChain = key === 'chain';
+  // Other shapes (wheat, palm, chain) appear once the tree has its first leaf.
+  const grown = people().length > 0, key = viz(), v = VIZ[key], isChain = key === 'chain';
+  root.querySelector('#seg').hidden = !grown;
   root.querySelector('#seg').innerHTML = Object.keys(VIZ).map(k => `<button type="button" data-viz="${k}" aria-pressed="${k === key}">${VIZ[k].label}</button>`).join('');
   root.querySelector('#viz-cap').textContent = v.cap;
   root.querySelector('#legend').innerHTML = v.legend.map(l => `<li><i style="--c:var(${l[0]})"></i>${l[1]}</li>`).join('');
@@ -167,7 +171,7 @@ export function bindTree(el, d) {
     msg.textContent = tr('جارٍ الحفظ…', 'Saving…');
     const ok = await deps.backend.setName(root.querySelector('#name-in').value);
     if (ok) root.querySelector('#name-in').value = deps.store.name();
-    msg.textContent = ok ? (deps.store.name() ? tr('حُفظ اسمك.', 'Name saved.') : tr('حُذف الاسم.', 'Name removed.')) : tr('تعذّر الحفظ الآن. جرّب بعد قليل.', 'Could not save now. Try again shortly.');
+    msg.textContent = ok === 'refused' ? tr('هذا الاسم غير مسموح. اختر اسمًا آخر (حروف وأرقام، من ٢ إلى ٢٤).', 'This name is not allowed. Choose another (letters and digits, 2–24).') : ok ? (deps.store.name() ? tr('حُفظ اسمك.', 'Name saved.') : tr('حُذف الاسم.', 'Name removed.')) : tr('تعذّر الحفظ الآن. جرّب بعد قليل.', 'Could not save now. Try again shortly.');
   });
   root.querySelector('#seg').addEventListener('click', e => {
     const b = e.target.closest('[data-viz]'); if (!b) return;
