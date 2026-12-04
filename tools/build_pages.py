@@ -27,36 +27,54 @@ def swap(html, old, new):
     return html.replace(old, new)
 
 
-def page(template, site, seed, number):
+def page(template, site, seed, number, en=None):
     nn = f'{number:02d}'
-    title = attr(f"{seed['title']} · {APP}")
-    text = attr(seed['text'])
+    app = 'Athar Chain' if en else APP
+    title = attr(f"{(en or seed)['title']} · {app}")
+    text = attr(seed['text'] if not en else (en['tr'][:280] + ('…' if len(en['tr']) > 280 else '')))
+    path = f'/s/{nn}/en/' if en else f'/s/{nn}/'
+    image = f'/og/en/{nn}.jpg' if en else f'/og/{nn}.jpg'
     html = re.sub(r'<meta property="og:[^>]*>\n', '', template)
     html = re.sub(r'<meta name="description"[^>]*>\n', '', html)
     html = swap(html, f'<title>{APP}</title>', f'''<title>{title}</title>
 <meta name="description" content="{text}">
-<meta name="athar-seed" content="{number}">
-<link rel="canonical" href="https://{site}/s/{nn}/">
+<meta name="athar-seed" content="{number}">{'<meta name="athar-lang" content="en">' if en else ''}
+<link rel="canonical" href="https://{site}{path}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{text}">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://{site}/s/{nn}/">
-<meta property="og:image" content="https://{site}/og/{nn}.jpg">
+<meta property="og:url" content="https://{site}{path}">
+<meta property="og:image" content="https://{site}{image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{title}">
-<meta property="og:site_name" content="{APP}">
-<meta property="og:locale" content="ar_SA">
+<meta property="og:site_name" content="{app}">
+<meta property="og:locale" content="{'en_US' if en else 'ar_SA'}">
 <meta name="twitter:card" content="summary_large_image">''')
-    # The page sits two folders down, so every local path climbs back to the site root.
-    for local in ('styles/app.css', 'src/main.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png'):
-        html = swap(html, f'"{local}"', f'"../../{local}"')
+    # The page sits two (English: three) folders down, so every local path climbs to the root.
+    up = '../../../' if en else '../../'
+    html = re.sub(r'(href|src)="((?:styles|src|icons)/[^"]+|manifest\.webmanifest)"', lambda m: f'{m.group(1)}="{up}{m.group(2)}"', html)
     return html
 
 
+def preload():
+    """List every module in index.html as a modulepreload, so the browser fetches them all at once
+    instead of one import after another (the slow part on a weak connection)."""
+    src = os.path.join(ROOT, 'src')
+    mods = sorted(os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/')
+                  for d, _, fs in os.walk(src) for f in fs if f.endswith('.js'))
+    block = '\n'.join(f'<link rel="modulepreload" href="{m}">' for m in mods)
+    html = read('index.html')
+    html = re.sub(r'<!-- preload:start -->.*?<!-- preload:end -->', lambda _: f'<!-- preload:start -->\n{block}\n<!-- preload:end -->', html, flags=re.S)
+    with open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(html)
+
+
 def main():
+    preload()
     template = read('index.html')
     seeds = json.loads(read('data', 'seeds.json'))
+    en = json.loads(read('data', 'seeds.en.json'))
     site = re.search(r"export const SITE = '([^']+)'", read('src', 'share.js')).group(1)
     out = os.path.join(ROOT, 's')
     shutil.rmtree(out, ignore_errors=True)
@@ -65,6 +83,9 @@ def main():
         os.makedirs(folder)
         with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8') as f:
             f.write(page(template, site, seed, i + 1))
+        os.makedirs(os.path.join(folder, 'en'))
+        with open(os.path.join(folder, 'en', 'index.html'), 'w', encoding='utf-8') as f:
+            f.write(page(template, site, seed, i + 1, en[i]))
     print(f'{len(seeds)} pages → web/s/ (site: {site})')
 
 

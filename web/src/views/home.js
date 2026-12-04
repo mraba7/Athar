@@ -5,8 +5,10 @@ import { isQ, actLabel } from '../seeds.js';
 import { SLOTS, DAYS, slotLabel, hijriParts, timely, ctxAt } from '../time.js';
 import { prayerTimes, prayerSlot, currentPrayer, PRAYER_NAMES } from '../prayer.js';
 import { flag, cityLabel } from '../place.js';
+import { inApp, isIOS, canPrompt, promptInstall, wantCard } from '../install.js';
+import { copyText } from './parts.js';
 import { tr, isEn, plural } from '../i18n.js';
-import { matn, sourceLine, sendRow, ICON_PIN } from './parts.js';
+import { matn, sourceLine, sendRow, ICON_PIN, ICON_MARK } from './parts.js';
 
 const DAY_ORDER = [6, 0, 1, 2, 3, 4, 5];           // week starts on Saturday
 const LONG_TEXT = 260;                              // longer texts are clamped on the home card
@@ -22,6 +24,60 @@ function dateLine(date) {
   }
 }
 const clock = (d, tz) => { try { return new Intl.DateTimeFormat(isEn() ? 'en-GB' : 'ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(d); } catch { return ''; } };
+
+let showTimes = false, showSteps = false;
+// Seasons announced a week ahead, by the Umm al-Qura calendar: [key, Hijri month, day, extra seed titles].
+const SEASONS = [['رمضان', 9, 1, ['الثلث الأخير من الليل', 'ولو بشق تمرة']], ['٩ ذي الحجة', 12, 9, []], ['١٠ محرم', 1, 10, []]];
+const SEASON_NAME = { 'رمضان': ['رمضان', 'Ramadan'], '٩ ذي الحجة': ['يوم عرفة', 'the Day of Arafah'], '١٠ محرم': ['يوم عاشوراء', 'the Day of Ashura'] };
+/** The season starting within the next seven days → { key, days, idx } or null. */
+function comingSeason(seeds, date) {
+  for (let k = 1; k <= 7; k++) {
+    const d = new Date(date); d.setDate(d.getDate() + k);
+    const h = hijriParts(d); if (!h) return null;
+    const s = SEASONS.find(x => x[1] === h.m && x[2] === h.d);
+    if (s) {
+      const idx = seeds.map((x, i) => i).filter(i => seeds[i].season === s[0] || s[3].includes(seeds[i].arTitle ?? seeds[i].title));
+      return { key: s[0], days: k, idx };
+    }
+  }
+  return null;
+}
+const daysLeft = n => (isEn() ? plural(n, 'day', 'days') : n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${ar(n)} أيام`);
+function seasonCard(seeds, c) {
+  const [arN, enN] = SEASON_NAME[c.key];
+  return `<section class="season-card"><span class="moon" aria-hidden="true"></span>
+    <h2>${isEn() ? `${daysLeft(c.days)} until ${enN}` : `باقي ${daysLeft(c.days)} على ${arN}`}</h2>
+    <p>${tr('بذور الموسم جاهزة، أرسلها قبل دخوله. (حسب تقويم أم القرى)', 'The season’s seeds are ready: send them before it begins. (Umm al-Qura calendar)')}</p>
+    <div class="season-seeds">${c.idx.map(i => `<button type="button" data-seed="${i}">${esc(seeds[i].title)}</button>`).join('')}</div></section>`;
+}
+const SHARE_ICON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+/** "Keep Athar Chain on your screen": from the second day of visits until installed or dismissed. */
+function installCard() {
+  const steps = isIOS()
+    ? [tr(`اضغط زر المشاركة ${SHARE_ICON} في سفاري`, `Tap Share ${SHARE_ICON} in Safari`), tr('اختر «إضافة إلى الشاشة الرئيسية»', 'Choose “Add to Home Screen”'), tr('اضغط «إضافة»', 'Tap “Add”')]
+    : [tr('افتح قائمة المتصفح ⋮', 'Open the browser menu ⋮'), tr('اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»', 'Choose “Add to Home screen” or “Install app”')];
+  const body = inApp()
+    ? `<p class="sub">${tr('أنت فاتح الموقع من داخل تطبيق. انسخ الرابط وافتحه في سفاري أو كروم، ومن هناك تقدر تثبّته.', 'You opened this inside another app. Copy the link and open it in Safari or Chrome to install it from there.')}</p>
+      <div class="inst-row"><button type="button" class="pill big wa" data-inst="copy">${tr('نسخ الرابط', 'Copy link')}</button><button type="button" class="pill big more" data-inst="later">${tr('لاحقًا', 'Later')}</button></div>`
+    : `<p class="sub">${tr('تفتح بضغطة مثل التطبيق، بدون متجر. وفي الآيفون تشتغل التذكيرات بعد التثبيت بس.', 'Opens with one tap like an app, no store needed. On iPhone, reminders work only after this.')}</p>
+      <div class="inst-row">${canPrompt() ? `<button type="button" class="pill big wa" data-inst="prompt">${tr('ثبّته الآن', 'Install now')}</button>` : `<button type="button" class="pill big wa" data-inst="how" aria-expanded="${showSteps}">${tr('كيف؟', 'How?')}</button>`}<button type="button" class="pill big more" data-inst="later">${tr('لاحقًا', 'Later')}</button></div>
+      ${showSteps ? `<ol class="inst-steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>` : ''}`;
+  return `<section class="card inst-card"><div class="inst-h"><span class="inst-ic">${ICON_MARK}</span><h2>${tr('خلّ «سلسلة الأثر» على شاشتك', 'Keep Athar Chain on your home screen')}</h2></div>${body}</section>`;
+}
+/** The next of the five prayers after `date` (tomorrow's Fajr after Isha). */
+function nextPrayer(T, date, place) {
+  for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) if (T[k] > date) return { k, at: T[k] };
+  const t = new Date(date); t.setDate(t.getDate() + 1);
+  return { k: 'fajr', at: prayerTimes(place, t).fajr };
+}
+/** "ساعتين و٢٠ دقيقة" / "2 h 20 min". */
+function dur(ms) {
+  const all = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(all / 60), m = all % 60;
+  if (isEn()) return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+  const H = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${ar(h)} ساعات` : `${ar(h)} ساعة`;
+  const M = m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m <= 10 ? `${ar(m)} دقائق` : `${ar(m)} دقيقة`;
+  return h ? (m ? `${H} و${M}` : H) : M;
+}
 
 function ago(iso, now) {
   const m = Math.max(0, Math.round((now - new Date(iso)) / 6e4));
@@ -57,6 +113,9 @@ export function renderHome(root, deps) {
   const $ = id => root.querySelector('#' + id);
   const date = now(), dayNum = Math.floor(date.getTime() / 864e5), hijri = hijriParts(date);
   const real = ctxAt(date, place, prayerTimes, prayerSlot);
+  const season = comingSeason(seeds, date);
+  $('season').innerHTML = season && season.idx.length ? seasonCard(seeds, season) : '';
+  $('install').innerHTML = wantCard(store, deps.visits || 0) ? installCard() : '';
   const simOn = sim.day != null || sim.slot != null;
   const ctx = { day: sim.day ?? real.day, slot: sim.slot ?? real.slot, sim: simOn };
   const T = timely(seeds, ctx, dayNum, hijri), f = T.main[0], s = seeds[f.i], done = store.doneToday();
@@ -68,10 +127,13 @@ export function renderHome(root, deps) {
     : `${esc(dateLine(date))} · <b>${slotLabel(ctx.slot)}</b>${city ? ' ' + city : ''}`;
   $('back-now').hidden = !simOn;
 
-  // The five prayers of my place today, the current one marked.
+  // One line: the next prayer and how long until it; the five prayers open under it on demand.
   const P = real.T;
-  $('times').innerHTML = P && !simOn ? `<ul class="times" aria-label="${tr('مواقيت الصلاة في', 'Prayer times in')} ${esc(cityLabel(place.city))}">${Object.keys(PRAYER_NAMES).map(k =>
-    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>` : '';
+  const nx = P && !simOn ? nextPrayer(P, date, place) : null;
+  $('times').innerHTML = !nx ? '' : `<div class="nextp"><span class="np-l">${tr('الصلاة القادمة', 'Next prayer')}</span>
+    <b>${PRAYER_NAMES[nx.k]} ${clock(nx.at, place.tz)}</b><span class="np-in">${tr('بعد', 'in')} ${dur(nx.at - date)}</span>
+    <button type="button" class="linkish np-all" data-times aria-expanded="${showTimes}">${showTimes ? tr('إخفاء', 'Hide') : tr('كل المواقيت', 'All times')}</button></div>` + (!showTimes ? '' : `<ul class="times" aria-label=""${tr('مواقيت الصلاة في', 'Prayer times in')} ${esc(cityLabel(place.city))}">${Object.keys(PRAYER_NAMES).map(k =>
+    `<li class="${k === currentPrayer(P, date) ? 'now' : ''}"><b>${PRAYER_NAMES[k]}</b><span>${clock(P[k], place.tz)}</span></li>`).join('')}</ul>`);
 
   // وِردي: the seeds I chose to keep daily; each opens its act step, so it counts like any other.
   const wird = store.wird().filter(i => seeds[i]);
@@ -130,4 +192,13 @@ export function bindHome(root, deps, rerender) {
     sim.day = Number(b.dataset.day); sim.slot ??= real().slot; rerender();
   });
   root.querySelector('#back-now').addEventListener('click', () => { sim.day = sim.slot = null; rerender(); });
+  root.querySelector('#install').addEventListener('click', async e => {
+    const b = e.target.closest('[data-inst]'); if (!b) return;
+    const k = b.dataset.inst;
+    if (k === 'how') { showSteps = !showSteps; rerender(); }
+    if (k === 'later') { deps.store.setInstall('later:' + deps.store.laterDay(14)); rerender(); }
+    if (k === 'copy') copyText(location.origin + location.pathname, b);
+    if (k === 'prompt') { if (await promptInstall()) deps.store.setInstall('done'); rerender(); }
+  });
+  root.querySelector('#times').addEventListener('click', e => { if (e.target.closest('[data-times]')) { showTimes = !showTimes; rerender(); } });
 }

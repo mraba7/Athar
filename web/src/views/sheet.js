@@ -2,19 +2,34 @@
 import { ar, pad, esc } from '../util.js';
 import { tr, isEn } from '../i18n.js';
 import { isQ, srcLabel, ayahRef, actLabel, counted, phraseAt, timeBadge, readVerses, heldOnce, holdSeconds } from '../seeds.js';
-import { linkOf, waHref, storyCards, shareLink, greetFor, greetCard } from '../share.js';
+import { linkOf, waHref, tgHref, xHref, storyCards, shareLink, greetFor, greetCard } from '../share.js';
 import { hijriParts, reminderChoices, ctxAt } from '../time.js';
 import { prayerTimes, prayerSlot, PRAYER_NAMES } from '../prayer.js';
 import { SA_CITIES, cityLabel } from '../place.js';
 import { canPush, enablePush } from '../push.js';
+import { DAILY, dailyItems } from '../daily.js';
+import { qrSvg, printCard } from '../print.js';
+import { isIOS, installed } from '../install.js';
 import { holdHtml, wireHold, versesHtml, wireVerses } from './act.js';
 import { canRecord, voiceHtml, wireVoice } from './voice.js';
 import { shareImage } from '../storyimage.js';
 import { storyBlob, storyFonts } from '../draw/story.js';
-import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, copyText, sourceLine } from './parts.js';
+import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, sendWays, copyText, sourceLine } from './parts.js';
 
 const $ = id => document.getElementById(id);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The first few deeds show a root growing on a small tree; after that a quiet check mark.
+const CHEER = 'athar.cheer';
+function cheer() {
+  try { const n = Number(localStorage.getItem(CHEER) || 0); if (n >= 3) return false; localStorage.setItem(CHEER, String(n + 1)); return true; } catch { return false; }
+}
+const ROOT_GROW = `<svg class="grow" viewBox="0 0 200 150" aria-hidden="true">
+  <path d="M100 140 C100 110 100 90 100 70" stroke="var(--bark)" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M100 140 C85 144 74 146 62 148" stroke="var(--bark)" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M100 100 C84 90 76 80 70 66 M100 88 C114 80 122 70 128 58" stroke="var(--bark)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <ellipse cx="70" cy="62" rx="10" ry="6" fill="var(--leaf)" transform="rotate(-30 70 62)"/><ellipse cx="128" cy="54" rx="10" ry="6" fill="var(--leaf-2)" transform="rotate(25 128 54)"/>
+  <path class="new-root" d="M100 140 C112 145 124 147 140 149" stroke="var(--gold)" stroke-width="4" stroke-linecap="round" fill="none" pathLength="1"/>
+</svg>`;
 const SAVED = tr('حُفظت الصورة في جهازك. إن لم تجدها، اضغط مطوّلاً على الصورة واختر الحفظ.', 'The image is saved on your device. If you can’t find it, long-press the image and choose save.');
 
 let deps, onChange = () => {};
@@ -35,14 +50,20 @@ const storyHtml = c => `<figure class="story"><img alt="${esc(`${c.label}. ${c.t
 function view(step) {
   const s = deps.seeds[cur], c = catOf(s.cat), a = s.act;
   switch (step) {
-    case 'intro': return head(tr('أهلاً بك', 'Welcome')) + `<div class="body">
-      <h3 id="sheet-title">${tr('سلسلة الأثر في ثلاث خطوات', 'Athar Chain in three steps')}</h3>
-      <ol class="intro">
+    case 'intro': return head(tr('أهلاً بك 🌱', 'Welcome 🌱')) + `<div class="body center try">
+      <h3 id="sheet-title">${tr('جرّبها الآن، ثلاث ثوانٍ', 'Try it now: three seconds')}</h3>
+      <p class="matn">${tr('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ')}</p>
+      ${isEn() ? '<p class="pre">Subhan Allah wa bihamdihi</p>' : ''}
+      <p class="pre">${tr('قلها، واضغط الدائرة', 'Say it, then tap the circle')}</p>
+      <button type="button" class="tapper try-tap" data-act="try" aria-label="${tr('قلتها', 'I said it')}"><span><b>${ar(0)}</b></span></button>
+      <div id="try-after" hidden>
+      <p class="lead">${tr('هذي هي الفكرة كلها: كل وقت بذرة تناسبه من القرآن والصحيحين، تعمل بها ثم ترسلها، وكل من يعمل بها تطلع له ورقة في شجرتك.', 'That is the whole idea: each moment has a seed from the Quran and the two Sahihs. Act on it, send it on, and everyone who acts on it grows a leaf on your tree.')}</p>
+      <ol class="intro" hidden>
         <li><div><b>${tr('بذرة تناسب وقتك', 'A seed for your moment')}</b><span>${tr('ذكر أو دعاء أو سنة من القرآن والصحيحين، بحسب ساعتك ويومك: الصباح، قبل النوم، الاثنين، الجمعة.', 'A dhikr, dua or sunnah from the Quran and the two Sahihs, chosen by your hour and day: morning, bedtime, Monday, Friday.')}</span></div></li>
         <li><div><b>${tr('اعمل بها ثم أرسلها', 'Act on it, then send it')}</b><span>${tr('قلها الآن بضغطة مع كل مرة، ثم أرسلها لمن تحب.', 'Say it now, tapping each time, then send it to someone you love.')}</span></div></li>
         <li><div><b>${tr('شجرتك تكبر', 'Your tree grows')}</b><span>${tr('من فتحها برعم، ومن عمل بها ورقة، ومن علّمها لغيره ثمرة.', 'Whoever opens it is a bud, whoever acts on it a leaf, whoever passes it on a fruit.')}</span></div></li>
       </ol>
-      <div class="actions"><button type="button" class="btn" data-act="close">${tr('ابدأ', 'Start')}</button></div></div>`;
+      <div class="actions"><button type="button" class="btn" data-act="close">${tr('ابدأ', 'Start')}</button></div></div></div>`;
 
     case 'detail': return head(`${tr('بذرة', 'Seed')} ${pad(cur + 1)} · <span class="cat" style="--c:var(${c.c})">${c.one}</span>${timeBadge(s) ? ' · ' + esc(timeBadge(s)) : ''}`) + `<div class="body">
       <h3 id="sheet-title">${esc(s.title)}</h3>${textBlock(s)}
@@ -51,7 +72,8 @@ function view(step) {
       ${senders.has(cur) ? `<p class="from">${senders.get(cur) ? `${tr('وصلتك هذه البذرة من', 'This seed reached you from')} <b>${esc(senders.get(cur))}</b>.` : tr('وصلتك هذه البذرة ممن أحبّ لك الخير.', 'This seed reached you from someone who wishes you good.')} ${tr('إذا عملت بها كُتبت له ورقة في شجرته.', 'If you act on it, a leaf grows on their tree.')}</p>` : ''}
       <div class="actions"><button type="button" class="btn" data-act="start">${actLabel(s)}</button></div>
       ${sendRow(deps.seeds, cur, deps.canVoice)}
-      <div class="row-links"><button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird')}</button>
+      <div class="row-links"><button type="button" class="linkish fav" data-act="fav" aria-pressed="${deps.store.favs().includes(cur)}">${favLabel(deps.store.favs().includes(cur))}</button>
+      <button type="button" class="linkish" data-act="wird">${deps.store.wird().includes(cur) ? tr('في وِردك اليومي · إزالة', 'In your daily wird · remove') : tr('أضفها إلى وِردي اليومي', 'Add to my daily wird')}</button>
       <button type="button" class="linkish" data-act="copy-text">${tr('نسخ النص', 'Copy text')}</button></div>
       <p class="tiny center" id="wird-msg" role="status"></p></div>`;
 
@@ -72,7 +94,8 @@ function view(step) {
         return head(tr('اعمل بها الآن', 'Act on it now')) + `<div class="body">
         <h3 id="sheet-title">${esc(s.title)}</h3>
         <p class="phrase" id="phrase">${esc(phraseAt(a, 0))}</p>
-        <button type="button" class="tapper ${fixed ? '' : 'free'}" id="tapper" data-act="tap" style="--p:0" aria-label="${tr('اضغط مع كل مرة', 'Tap each time')}"><span><b id="cnt">${ar(0)}</b><i>${fixed ? `${tr('من', 'of')} ${ar(a.n)} · ` : ''}${tr('اضغط مع كل مرة', 'tap each time')}</i></span></button>
+        ${fixed && cnt > 0 ? `<p class="resume" id="resume">${tr(`أكملنا من حيث وقفت (${ar(cnt)})`, `Picking up where you stopped (${cnt})`)} · <button type="button" class="linkish" data-act="tap-reset">${tr('ابدأ من جديد', 'Start over')}</button></p>` : ''}
+        <button type="button" class="tapper ${fixed ? '' : 'free'}" id="tapper" data-act="tap" style="--p:${fixed ? (cnt / a.n * 100).toFixed(1) : 0}" aria-label="${tr('اضغط مع كل مرة', 'Tap each time')}"><span><b id="cnt">${ar(cnt)}</b><i>${fixed ? `${tr('من', 'of')} ${ar(a.n)} · ` : ''}${tr('اضغط هنا أو في أي مكان', 'tap here or anywhere')}</i></span></button>
         <div class="tap-row">${fixed ? `<button type="button" class="linkish" data-act="finish">${tr('أتممتها بدون عدّ', 'Done without counting')}</button>` : `<button type="button" class="btn" data-act="finish">${tr('تم', 'Done')}</button>`}<button type="button" class="linkish" data-act="tap-reset">${tr('تصفير', 'Reset')}</button></div>
         ${textBlock(s, true)}</div>`;
       }
@@ -101,6 +124,40 @@ function view(step) {
       <p class="note">${tr('صار لك برعم في شجرتك، ويصير ورقة إذا أجبت «نعم».', 'A bud is now on your tree; it becomes a leaf when you answer “Yes”.')}</p>
       ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
 
+    case 'print': {
+      const url = printMine ? linkOf(cur, deps.store.code()) : linkOf(cur, '');
+      return head(tr('بطاقة للطباعة', 'Printable card')) + `<div class="body">
+      <h3 id="sheet-title">${tr('بطاقة تتعلق في المسجد أو المدرسة', 'A card for a mosque or school board')}</h3>
+      <div class="seg pseg" role="group"><button type="button" data-act="pmine" aria-pressed="${printMine}">${tr('برابطي', 'With my link')}</button><button type="button" data-act="pall" aria-pressed="${!printMine}">${tr('عامة', 'General')}</button></div>
+      <p class="tiny">${printMine ? tr('من يمسح الرمز ويعمل بها تطلع له ورقة في شجرتك.', 'Whoever scans it and acts on it grows a leaf on your tree.') : tr('بدون رابطك: للتوزيع العام، وما تنحسب في شجرتك.', 'Without your link: for general use, not counted in your tree.')}</p>
+      <div class="pcard" id="pcard" lang="ar" dir="rtl">
+        <b class="pc-t"${isEn() ? ' lang="en" dir="ltr"' : ''}>${esc(s.title)}</b>
+        ${s.pre && !isEn() ? `<p class="pc-pre">${esc(s.pre)}</p>` : ''}
+        <p class="pc-m ${s.text.length > 220 ? 'long' : ''}">${isQ(s) ? `﴿${esc(s.text)}﴾` : esc(s.text)}</p>
+        ${isEn() && s.en?.tr && s.en.tr.length <= 320 ? `<p class="pc-tr" lang="en" dir="ltr">${esc(s.en.tr)}<small> (${esc(s.en.trBy)})</small></p>` : ''}
+        <p class="pc-s"${isEn() ? ' lang="en" dir="ltr"' : ''}>${isQ(s) ? esc(isEn() ? `Quran, ${s.sura} ${s.ref.slice(1)}` : ayahRef(s)) : esc(srcLabel(s))}</p>
+        <div class="pc-q"><span id="qr" class="qr"></span><span class="pc-l"${isEn() ? ' lang="en" dir="ltr"' : ''}>${tr('امسح الرمز واعمل بها', 'Scan it, then act on it')}<br><small dir="ltr" id="purl">${esc(url.replace(/^https:\/\//, ''))}</small></span></div>
+        <span class="pc-f">🌱 ${tr('سلسلة الأثر', 'Athar Chain')}</span>
+      </div>
+      <div class="actions"><button type="button" class="btn" data-act="print-now">${tr('اطبعها أو احفظها PDF', 'Print or save as PDF')}</button></div></div>`;
+    }
+
+    case 'daily': {
+      const on = deps.store.daily(), able = canPush(deps.backend);
+      const names = { fajr: tr('بعد الفجر', 'After Fajr'), asr: tr('بعد العصر', 'After Asr'), maghrib: tr('بعد المغرب', 'After Maghrib'), sleep: tr('قبل النوم', 'Before sleep') };
+      const why = !able && isIOS() && !installed()
+        ? tr('في الآيفون تشتغل التذكيرات بعد ما تضيف الموقع لشاشتك الرئيسية: زر المشاركة ← «إضافة إلى الشاشة الرئيسية». بعدها افتحه من الشاشة وارجع هنا.', 'On iPhone, reminders work once the site is on your home screen: Share → “Add to Home Screen”. Then open it from there and come back here.')
+        : !able ? tr('هذا المتصفح ما يدعم الإشعارات.', 'This browser does not support notifications.') : '';
+      return head(tr('تذكير يومي', 'Daily reminder')) + `<div class="body">
+      <h3 id="sheet-title">${tr('ذكّرني ببذرة الوقت', 'Remind me of the seed for the moment')}</h3>
+      <p class="pre">${tr('إشعار خفيف فيه بذرة ذاك الوقت. تختار متى، وتوقفه متى ما بغيت.', 'A gentle notification with that moment’s seed. You choose when, and stop it any time.')}</p>
+      ${why ? `<p class="note">${why}</p>` : ''}
+      <div class="toggles">${DAILY.map(k => `<label class="tog"><span>${names[k]}</span><input type="checkbox" class="sw" data-slot="${k}" ${on.includes(k) ? 'checked' : ''} ${able ? '' : 'disabled'}></label>`).join('')}</div>
+      <p class="tiny">${deps.place ? tr('الأوقات على مواقيت مدينتك، بعد الأذان بعشرين دقيقة تقريبًا.', 'Times follow your city’s prayer times, about twenty minutes after the adhan.') : tr('الأوقات تقريبية لأن مدينتك غير معروفة.', 'Times are approximate because your city is unknown.')}</p>
+      <div class="actions"><button type="button" class="btn" data-act="daily-save" ${able ? '' : 'disabled'}>${tr('حفظ', 'Save')}</button></div>
+      <p class="tiny center" id="daily-msg" role="status"></p></div>`;
+    }
+
     case 'city': return head(tr('مدينتك', 'Your city')) + `<div class="body">
       <h3 id="sheet-title">${tr('اختر مدينتك', 'Choose your city')}</h3>
       <p class="pre">${tr('تُحسب مواقيت الصلاة وبذور كل وقت على مدينتك. لا نأخذ موقعك من الجهاز.', 'Prayer times and the seeds for each time follow your city. We never read your location from the device.')}</p>
@@ -122,17 +179,18 @@ function view(step) {
       <p class="pre">${tr('لا عدّاد ينقطع ولا شيء يفوتك.', 'No streak to break, nothing to miss.')}</p>
       <div class="actions"><button type="button" class="btn ghost" data-act="close">${tr('إغلاق', 'Close')}</button></div></div>`;
 
-    case 'medone': return head(tr('تمّ', 'Done')) + `<div class="body"><div class="done">${ICON_DONE}
+    case 'medone': { const grow = cheer(); return head(tr('تمّ', 'Done')) + `<div class="body">${pending ? `<p class="undo" id="undo"><span>${tr('سُجّلت', 'Recorded')}</span><button type="button" data-act="undo">${tr('تراجع', 'Undo')}</button></p>` : ''}<div class="done">${grow ? ROOT_GROW : ICON_DONE}
       <h3 id="sheet-title">${tr('تقبّل الله منك', 'May Allah accept it from you')}</h3>
-      <p>${tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
-      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`;
+      <p>${grow ? tr('نبت لشجرتك جذر جديد. أرسلها، وكل من يعمل بها تطلع له ورقة.', 'A new root grew on your tree. Send it: everyone who acts on it grows a leaf.') : tr('علّمها الآن لمن تحب.', 'Now pass it on to someone you love.')}</p></div>
+      ${sendRow(deps.seeds, cur, deps.canVoice)}</div>`; }
 
     case 'share': return head(`${tr('إرسال بذرة', 'Send seed')} ${pad(cur + 1)}`) + `<div class="body">
       <h3 id="sheet-title">${tr('هكذا تصل بذرتك', 'How your seed arrives')}</h3>
       <div class="card-prev"><h4>${esc(s.title)}</h4>${matn(s)}
         <div class="base"><span class="mark">${ICON_MARK}${tr('سلسلة الأثر', 'Athar Chain')}</span>${stamp(s)}</div></div>
       <p class="tiny">${tr('يصل النص كاملاً داخل المحادثة مع الرابط.', 'The full text arrives in the chat, with the link.')}</p>
-      <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}<button type="button" class="btn ghost" data-act="story">${tr('صورة للستوري', 'Story image')}</button></div>
+      <div class="actions">${wa(cur, tr('أرسل بالواتساب', 'Send on WhatsApp'))}</div>
+      ${sendWays(cur, deps.canVoice)}
       ${greetFor(s, hijriParts(deps.now())) ? `<button type="button" class="btn season" data-act="season">${tr('بطاقة', 'Card:')} «${esc(greetFor(s, hijriParts(deps.now())))}»</button>` : ''}
       <div class="linkbox"><code id="link">${esc(linkOf(cur))}</code><button type="button" class="btn small ghost" data-act="copy-link">${tr('نسخ الرابط', 'Copy link')}</button></div></div>`;
 
@@ -217,12 +275,20 @@ function saveFile(file, url) {
 
 function show(step) {
   cleanup?.(); cleanup = null;
+  if (step !== 'medone') commit();
+  const s0 = deps.seeds[cur];
+  keepAwake(step === 'act' && counted(s0));
+  $('sheet').dataset.step = step;
   const sh = $('sheet'); sh.innerHTML = view(step); sh.scrollTop = 0; sh.focus({ preventScroll: true });
   if (step === 'story') paintStories(); else clearStories();
   const s = deps.seeds[cur];
   if (step === 'act' && readVerses(s).length) cleanup = wireVerses(sh, readVerses(s), deps.store, finish);
   else if (step === 'act' && heldOnce(s) && $('hold')) cleanup = wireHold($('hold'), holdSeconds(s), finish);
   else if (step === 'voice') cleanup = wireVoice(sh, s, sendVoice);
+  if (step === 'print') {
+    const mine = printMine, i = cur, fill = () => qrSvg(mine ? linkOf(i, deps.store.code()) : linkOf(i, '')).then(svg => { if ($('qr') && cur === i && printMine === mine) { $('qr').innerHTML = svg; $('purl').textContent = (mine ? linkOf(i, deps.store.code()) : linkOf(i, '')).replace(/^https:\/\//, ''); } });
+    if (mine && !deps.store.code() && deps.backend.enabled) withCode(fill); else fill();
+  }
 }
 
 /** Hand my recording to the phone's share sheet with the link; save it where that is refused. */
@@ -234,14 +300,17 @@ async function sendVoice(file) {
   return how === 'shared' ? tr('وصلت، جزاك الله خيراً.', 'Sent. May Allah reward you.') : '';
 }
 
+const resumeAt = i => { const c = deps.store.count(); const s = deps.seeds[i]; return c && c.i === i && s.act.n > 1 && c.k < s.act.n ? c.k : 0; };
 export function openSheet(seedIndex, step) {
+  commit();
   if (seedIndex != null) cur = seedIndex;
-  if (step === 'act') cnt = 0;
+  if (step === 'act') cnt = resumeAt(cur);
   if (!$('scrim').classList.contains('on')) { lastFocus = document.activeElement; $('scrim').classList.add('on'); }
   show(step);
 }
 
 export function closeSheet() {
+  commit(); keepAwake(false);
   cleanup?.(); cleanup = null; withGreet = false;
   if ($('sheet').querySelector('.intro')) deps.store.setIntroSeen();
   $('scrim').classList.remove('on');
@@ -249,27 +318,71 @@ export function closeSheet() {
   lastFocus?.focus?.({ preventScroll: true });
 }
 
-function finish() { deps.store.markDone(cur); deps.backend.mark(cur + 1, 1); deps.backend.act(cur + 1, 1); onChange(); show('medone'); }
+// A deed is recorded a few seconds after «تم», so a mistaken tap can be undone; closing the
+// sheet or opening another step records it at once.
+let pending = null, printMine = true;
+function commit() {
+  if (!pending) return;
+  clearTimeout(pending.t); const i = pending.i; pending = null;
+  deps.store.markDone(i); deps.store.setCount(i, 0); deps.backend.mark(i + 1, 1); deps.backend.act(i + 1, 1); onChange();
+  document.getElementById('undo')?.remove();
+}
+function finish() { commit(); pending = { i: cur, cnt, t: setTimeout(commit, 6000) }; show('medone'); }
+const favLabel = on => (on ? tr('♥ محفوظة', '♥ Saved') : tr('♡ احفظها', '♡ Save it'));
+let lock = null;   // keeps the screen on while counting
+const keepAwake = on => {
+  if (on && !lock) navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => {});
+  if (!on && lock) { lock.release().catch(() => {}); lock = null; }
+};
 
 // Sending counts as passing the seed on, for whoever sent it to me, and in the seed's reach.
 const passed = i => { deps.backend.mark(i + 1, 2); deps.backend.act(i + 1, 2); };
 
 function onClick(e) {
   if (e.target === $('scrim')) return closeSheet();
+  // While counting, a tap anywhere on the sheet that is not a button counts.
+  if ($('sheet').dataset.step === 'act' && $('tapper') && !e.target.closest('button, a, input, select, label, .g, .tip')) return onClick({ target: $('tapper') });
   const b = e.target.closest('[data-act]'); if (!b) return;
   const s = deps.seeds[cur], act = b.dataset.act;
   switch (act) {
     case 'close': return closeSheet();
-    case 'start': cnt = 0; return show('act');
+    case 'start': cnt = resumeAt(cur); return show('act');
+    case 'try': {
+      b.querySelector('b').textContent = ar(1); b.style.setProperty('--p', 100); b.disabled = true;
+      try { navigator.vibrate?.(15); } catch { /* not allowed here */ }
+      deps.store.setIntroSeen(); $('try-after').hidden = false; return;
+    }
+    case 'undo': {
+      if (!pending) return;
+      clearTimeout(pending.t); const back = pending.cnt; pending = null;
+      cnt = Math.max(0, s.act.n > 1 ? Math.min(back, s.act.n - 1) : back); return show('act');
+    }
+    case 'pmine': case 'pall': printMine = act === 'pmine'; return show('print');
+    case 'print-now': passed(cur); return printCard($('pcard'));
+    case 'daily-save': {
+      const slots = [...$('sheet').querySelectorAll('[data-slot]')].filter(x => x.checked).map(x => x.dataset.slot);
+      b.disabled = true; b.textContent = tr('لحظة…', 'One moment…');
+      const lang = isEn() ? 'en' : 'ar';
+      const done = ok => { deps.store.setDaily(ok ? slots : deps.store.daily()); $('daily-msg').textContent = ok ? (slots.length ? tr('تمام، بنذكّرك في الأوقات اللي اخترتها.', 'Done: we’ll remind you at the times you chose.') : tr('أوقفنا التذكير اليومي.', 'Daily reminders are off.')) : tr('ما قدرنا نفعّل الإشعارات. تأكد أنك سمحت بها للموقع.', 'Could not turn on notifications. Check that the site may send them.'); b.disabled = false; b.textContent = tr('حفظ', 'Save'); };
+      if (!slots.length) return void deps.backend.setDaily([], lang).then(() => done(true));
+      return void enablePush(deps.backend, deps.store)
+        .then(on => (on ? deps.backend.setDaily(dailyItems(deps.seeds, deps.place, deps.now(), slots), lang) : false))
+        .then(done);
+    }
+    case 'fav': { const on = deps.store.toggleFav(cur); b.setAttribute('aria-pressed', on); b.textContent = favLabel(on); onChange(); deps.backend.setSaved(deps.store.favs().map(i => i + 1)); return; }
     case 'tap': {
       cnt += 1; const n = s.act.n, fixed = n > 1;
-      try { navigator.vibrate?.(12); } catch { /* not allowed here */ }
+      // A longer buzz where the phrase changes (33, 66) and at the end; Android only.
+      const edge = s.act.ph?.some(p => p[0] === cnt) || (fixed && cnt >= n);
+      try { navigator.vibrate?.(edge ? 70 : 12); } catch { /* not allowed here */ }
+      if (fixed) deps.store.setCount(cur, cnt);
+      $('resume')?.remove();
       if (fixed && cnt >= n) return finish();
       $('cnt').textContent = ar(cnt);
       if (fixed) { $('tapper').style.setProperty('--p', (cnt / n * 100).toFixed(1)); $('phrase').textContent = phraseAt(s.act, cnt); }
       return;
     }
-    case 'tap-reset': cnt = 0; $('cnt').textContent = ar(0); $('tapper').style.setProperty('--p', 0); $('phrase').textContent = phraseAt(s.act, 0); return;
+    case 'tap-reset': deps.store.setCount(cur, 0); $('resume')?.remove(); cnt = 0; $('cnt').textContent = ar(0); $('tapper').style.setProperty('--p', 0); $('phrase').textContent = phraseAt(s.act, 0); return;
     case 'finish': return finish();
     case 'pledge': deps.store.pledge(cur); return show('pledged');
     case 'did': deps.store.answerPledge(cur, true); deps.backend.mark(cur + 1, 1); deps.backend.act(cur + 1, 1); onChange(); return show('medone');
@@ -371,6 +484,12 @@ export function bindSheet(d, changed) {
     const b = e.target.closest('[data-send]'); if (!b) return;
     const i = Number(b.dataset.i);
     if (b.dataset.send === 'copy') { passed(i); return withCode(() => copyText(linkOf(i), b)); }
-    openSheet(i, b.dataset.send === 'snap' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
+    if (b.dataset.send === 'tg' || b.dataset.send === 'x') {
+      passed(i);
+      const open = () => { const url = (b.dataset.send === 'tg' ? tgHref : xHref)(deps.seeds[i], linkOf(i)), w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url; };
+      return deps.backend.enabled && !deps.store.code() ? withCode(open) : open();
+    }
+    if (b.dataset.send === 'print') return openSheet(i, 'print');
+    openSheet(i, b.dataset.send === 'snap' || b.dataset.send === 'story' ? 'story' : b.dataset.send === 'voice' ? 'voice' : 'share');
   });
 }

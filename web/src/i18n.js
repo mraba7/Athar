@@ -10,6 +10,9 @@ function pick() {
     if (q === 'ar' || q === 'en') { localStorage.setItem(KEY, q); return q; }
     const saved = localStorage.getItem(KEY);
     if (saved === 'ar' || saved === 'en') return saved;
+    // An English share page (/s/07/en/) opens in English, unless the phone itself is in Arabic.
+    const navAr = /(^|,)ar/.test((navigator.languages || [navigator.language || '']).join(','));
+    if (!navAr && document.querySelector('meta[name="athar-lang"]')?.content === 'en') return 'en';
   } catch { /* no storage or no location (tests) */ }
   const nav = (globalThis.navigator?.languages || [globalThis.navigator?.language || 'ar']).join(',');
   // Many Arabic speakers keep their phone in English, so a phone in the Arab world stays Arabic.

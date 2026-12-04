@@ -1,7 +1,7 @@
-// سلسلة الأثر — sends the notifications that are due: pledge reminders and "a new leaf grew".
+// سلسلة الأثر — sends the notifications that are due: pledge reminders, daily reminders and "a new leaf grew".
 // Called every five minutes by pg_cron with the cron secret. Its keys (VAPID pair, subject,
 // cron secret) live in public.app_secrets, readable only with the service role.
-// The payload carries only { kind, seed, leaves }; the phone writes the words itself.
+// The payload carries only { kind, seed, leaves, lang, slot }; the phone writes the words itself.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -26,7 +26,7 @@ Deno.serve(async req => {
   for (const p of data ?? []) {
     const sub = { endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } };
     try {
-      await webpush.sendNotification(sub, JSON.stringify({ kind: p.kind, seed: p.seed, leaves: p.leaves }), { TTL: 6 * 3600, urgency: 'normal' });
+      await webpush.sendNotification(sub, JSON.stringify({ kind: p.kind, seed: p.seed, leaves: p.leaves, lang: p.lang, slot: p.slot }), { TTL: 6 * 3600, urgency: 'normal' });
       sent++;
     } catch (err) {
       // The phone unsubscribed or the address expired: forget it.
