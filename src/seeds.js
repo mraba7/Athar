@@ -55,7 +55,7 @@ export function searchSeeds(seeds, query, cat) {
   const q = norm(query.trim());
   return seeds.map((s, i) => i).filter(i => {
     const s = seeds[i];
-    if (cat !== 'all' && s.cat !== cat) return false;
+    if (cat === 'rare' ? !s.rare : cat !== 'all' && s.cat !== cat) return false;
     return !q || norm([s.title, s.text, s.hint, s.pre ?? '', timeBadge(s)].join(' ')).includes(q);
   });
 }
