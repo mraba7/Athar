@@ -7,7 +7,12 @@ const VIZ = ['tree', 'wheat', 'palm', 'chain'];
 const K = {
   done: 'athar.done', pledges: 'athar.pledges', viz: 'athar.viz', intro: 'athar.intro',
   code: 'athar.code', name: 'athar.name', received: 'athar.received', tree: 'athar.tree',
+  deeds: 'athar.deeds', acted: 'athar.acted', city: 'athar.city', big: 'athar.big', reciter: 'athar.reciter',
+  wird: 'athar.wird', review: 'athar.review', shown: 'athar.shown', push: 'athar.push',
 };
+const RECITERS = ['maher', 'yasser'];
+const DAY = 864e5;
+const addDays = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10);
 
 const localDay = () => {
   const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -46,7 +51,52 @@ export function createStore(storage = defaultStorage(), today = localDay) {
   return {
     /** Seeds acted on today (resets with the date). */
     doneToday: () => new Set(done()),
-    markDone(i) { write(K.done, JSON.stringify({ day: today(), ids: [...new Set([...done(), i])] })); },
+    markDone(i) {
+      if (!done().includes(i)) {
+        write(K.deeds, String(this.deeds() + 1));
+        const a = this.acted();
+        // A seed first acted on today comes back for review in three days.
+        write(K.acted, JSON.stringify({ ...a, [i]: today() }));
+        if (!(i in this.reviews())) this.setReview(i, addDays(today(), 3));
+      }
+      write(K.done, JSON.stringify({ day: today(), ids: [...new Set([...done(), i])] }));
+    },
+
+    /** How many times I acted on a seed, all days together: the roots of my tree. */
+    deeds: () => Math.max(0, Number(read(K.deeds)) || 0),
+    /** Seed index → the last day I acted on it. */
+    acted: () => { const a = readJson(K.acted, {}); return a && typeof a === 'object' && !Array.isArray(a) ? a : {}; },
+
+    /** Review: seed index → the day it is next asked. Right answers wait two weeks, wrong three days. */
+    reviews: () => { const r = readJson(K.review, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; },
+    setReview(i, day) { write(K.review, JSON.stringify({ ...this.reviews(), [i]: day })); },
+    dueReviews: () => Object.entries(readJson(K.review, {}) || {}).filter(([, d]) => d <= today()).map(([i]) => Number(i)),
+    answerReview(i, right) { this.setReview(i, addDays(today(), right ? 14 : 3)); },
+
+    /** وردي: up to three seeds I chose to keep daily. */
+    wird: () => { const w = readJson(K.wird, []); return Array.isArray(w) ? w.filter(Number.isInteger).slice(0, 3) : []; },
+    toggleWird(i) {
+      const w = this.wird();
+      if (w.includes(i)) { write(K.wird, JSON.stringify(w.filter(x => x !== i))); return false; }
+      if (w.length >= 3) return null;
+      write(K.wird, JSON.stringify([...w, i])); return true;
+    },
+
+    /** My Saudi city (one time zone covers the country), large text, chosen reciter. */
+    city: () => read(K.city) || '',
+    setCity(c) { write(K.city, c || ''); },
+    big: () => read(K.big) === '1',
+    setBig(on) { write(K.big, on ? '1' : '0'); },
+    reciter: () => { const r = read(K.reciter); return RECITERS.includes(r) ? r : 'maher'; },
+    setReciter(r) { if (RECITERS.includes(r)) write(K.reciter, r); },
+
+    /** Leaves already shown growing, so each new one grows once. */
+    shown: () => Math.max(0, Number(read(K.shown)) || 0),
+    setShown(n) { write(K.shown, String(n)); },
+
+    /** Whether this phone asked for notifications ('' never, 'on', 'off'). */
+    push: () => read(K.push) || '',
+    setPush(v) { write(K.push, v); },
 
     /** "سأعمل بها اليوم": asked about once, on a later day. */
     pledges,

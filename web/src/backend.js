@@ -6,7 +6,7 @@
 const STAGES = ['bud', 'leaf', 'fruit'];          // server stage 0, 1, 2
 
 /**
- * Rows of my_tree() → the people list the drawings use: {name, via, ring, seed, stage}.
+ * Rows of my_tree() → the people list the drawings use: {name, city, via, ring, seed, stage}.
  * `via` is an index into the list (-1 = directly from me), so parents always come first.
  * Rows for seeds outside the library, and rows whose parent is missing, are left out.
  */
@@ -16,7 +16,7 @@ export function toPeople(rows, seedCount) {
     if (r.seed < 1 || r.seed > seedCount) return;
     if (r.via != null && !index.has(r.via)) return;
     index.set(r.id, people.length);
-    people.push({ name: r.name || '', via: r.via == null ? -1 : index.get(r.via), ring: r.ring, seed: r.seed - 1, stage: STAGES[r.stage] ?? 'bud' });
+    people.push({ name: r.name || '', city: r.city || '', via: r.via == null ? -1 : index.get(r.via), ring: r.ring, seed: r.seed - 1, stage: STAGES[r.stage] ?? 'bud' });
   });
   return people;
 }
@@ -44,6 +44,16 @@ export function createBackend({ url, key, load, store }) {
     return c;
   }
 
+  // Public questions (how far a seed went) need no account: ask without signing in.
+  async function ask(fn, args) {
+    client ??= load();
+    const c = await client.catch(err => { client = null; throw err; });
+    const { data, error } = await c.rpc(fn, args);
+    if (error) throw error;
+    return data;
+  }
+
+  let placed = false;
   async function call(fn, args) {
     const c = await ready();
     const { data, error } = await (args ? c.rpc(fn, args) : c.rpc(fn));
@@ -89,6 +99,47 @@ export function createBackend({ url, key, load, store }) {
         store.setPeople(people);
         return people;
       } catch { return null; }
+    },
+
+    /** How far seed number `seed` went: {acted, sent, countries, flags, last}; null if unknown. */
+    async reach(seed) {
+      if (!enabled) return null;
+      try { return await ask('seed_reach', { p_seed: seed }); } catch { return null; }
+    },
+
+    /** Tell the server my rough place (country and city from the time zone), once a visit. */
+    async place(p) {
+      if (!enabled || placed || !p) return;
+      placed = true;
+      try { await call('set_place', { p_cc: p.cc, p_city: p.city }); } catch { placed = false; }
+    },
+
+    /** I acted on (1) or sent (2) a seed: counts in that seed's reach, once a day. */
+    async act(seed, kind) {
+      if (!enabled) return;
+      try { await call('log_act', { p_seed: seed, p_kind: kind }); } catch { /* not counted this time */ }
+    },
+
+    /** Keep this phone's push address (a PushSubscription as JSON), or drop it. */
+    async savePush(sub) {
+      if (!enabled || !sub?.endpoint || !sub.keys) return false;
+      try { return Boolean(await call('save_push', { p_endpoint: sub.endpoint, p_p256dh: sub.keys.p256dh, p_auth: sub.keys.auth })); } catch { return false; }
+    },
+    async dropPush() {
+      if (!enabled) return;
+      try { await call('drop_push'); } catch { /* the server forgets it when a push bounces */ }
+    },
+
+    /** Remind me about seed number `seed` at Date `at`. → true when the server took it. */
+    async remind(seed, at) {
+      if (!enabled) return false;
+      try { return Boolean(await call('remind', { p_seed: seed, p_at: at.toISOString() })); } catch { return false; }
+    },
+
+    /** The page showed `n` leaves: no push needs to announce them again. */
+    async seen(n) {
+      if (!enabled || !store.code()) return;
+      try { await call('seen_leaves', { p_n: n }); } catch { /* harmless */ }
     },
 
     /** Save (or clear) the name shown to people linked with me. → true when saved. */

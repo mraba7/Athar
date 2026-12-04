@@ -66,7 +66,7 @@ test('my tree comes back as the people list and is kept for the next visit', asy
   const store = createStore(memory()); store.setCode('abcdef');
   const { be } = make(fakeClient({ session: {}, answers: { my_tree: rows } }), store);
   const people = await be.tree(42);
-  assert.deepEqual(people, [{ name: 'نورة', via: -1, ring: 1, seed: 2, stage: 'leaf' }, { name: '', via: 0, ring: 2, seed: 2, stage: 'bud' }]);
+  assert.deepEqual(people, [{ name: 'نورة', city: '', via: -1, ring: 1, seed: 2, stage: 'leaf' }, { name: '', city: '', via: 0, ring: 2, seed: 2, stage: 'bud' }]);
   assert.deepEqual(store.people(), people);
 });
 
@@ -107,13 +107,22 @@ test('saving my name stores what the server kept', async () => {
 
 test('people: parents come first, strangers to the library and orphans are left out', () => {
   const rows = [
-    { id: 9, seed: 2, via: 4, ring: 2, stage: 2, name: 'ب' },
+    { id: 9, seed: 2, via: 4, ring: 2, stage: 2, name: 'ب', city: 'جدة' },
     { id: 4, seed: 2, via: null, ring: 1, stage: 2, name: 'أ' },
     { id: 12, seed: 99, via: null, ring: 1, stage: 0, name: 'خارج المكتبة' },
     { id: 13, seed: 2, via: 777, ring: 3, stage: 0, name: 'يتيم' },
   ];
   assert.deepEqual(toPeople(rows, 42), [
-    { name: 'أ', via: -1, ring: 1, seed: 1, stage: 'fruit' },
-    { name: 'ب', via: 0, ring: 2, seed: 1, stage: 'fruit' },
+    { name: 'أ', city: '', via: -1, ring: 1, seed: 1, stage: 'fruit' },
+    { name: 'ب', city: 'جدة', via: 0, ring: 2, seed: 1, stage: 'fruit' },
   ]);
+});
+
+test('how far a seed went is asked without signing in', async () => {
+  const fake = fakeClient({ answers: { seed_reach: a => ({ acted: 3, sent: 1, countries: 1, flags: ['SA'], last: null, seed: a.p_seed }) } });
+  const { be } = make(fake);
+  const r = await be.reach(7);
+  assert.equal(r.acted, 3);
+  assert.equal(r.seed, 7);
+  assert.ok(!fake.calls.includes('sign-in'));
 });
