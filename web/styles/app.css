@@ -509,3 +509,40 @@ html[lang="en"] .try .matn { text-align: center; }
 .season-card .moon { top: -18px; bottom: auto; }
 .pc-tr { margin: 0; font-family: var(--font-ui); font-size: .82rem; line-height: 1.55; color: #33413a; text-align: left; }
 .pc-tr small { color: #6b776f; }
+
+/* ---------- spacing, corners and sizes: one system (design review, Dec 2026) ----------
+   Spacing steps 4 · 8 · 12 · 16 · 24 · 32. Corners: 12 small parts, 18 cards and big buttons,
+   full round for small pills. Every block starts and ends on the same side margin (16px). */
+:root { --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --r-sm: 12px; --r: 18px; }
+.wrap { padding-inline: var(--s4); }
+.home { gap: var(--s4); padding-block: var(--s1) var(--s2); }
+.home > :empty, .home > div:empty { display: none; }
+.home > div:first-child { display: grid; gap: var(--s2); }
+.home > div:first-child > * { margin: 0; }
+.done-line { margin: 0; }
+/* header: the gear the size of the other round buttons, centred on the name */
+.bar .wrap { min-height: 56px; padding-block: var(--s2); }
+.aa.gear { width: 40px; height: 40px; }
+.aa.gear svg { width: 20px; height: 20px; }
+/* next prayer: one tidy line, "all times" right after the time */
+.nextp { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r); gap: var(--s1) var(--s2); align-items: center; }
+.nextp .np-all { margin-inline-start: 0; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; min-height: 28px; font-size: .84rem; }
+.nextp .np-all::after { content: "‹"; font-size: 1.1rem; line-height: 1; }
+html[dir="ltr"] .nextp .np-all::after { content: "›"; }
+.nextp .np-all[aria-expanded="true"]::after { content: "⌃"; font-size: .9rem; }
+.times { margin: var(--s2) 0 0; }
+/* the seed: equal room above and below the gold rules */
+.today { padding-block: var(--s5); gap: var(--s3); }
+.today .actions { margin-top: var(--s2); }
+/* buttons: the big one and the send row share corners and height */
+.btn { border-radius: var(--r); min-height: 52px; }
+.btn.small { border-radius: var(--r-sm); min-height: 40px; }
+.send { gap: var(--s2); }
+.pill.big { border-radius: var(--r); min-height: 48px; padding-inline: var(--s4); }
+/* cards and their parts */
+.card, .inst-card, .season-card, .packet, .tree-card, .menu, .pcard { border-radius: var(--r); }
+.way, .mseg button, .inst-steps li, .undo, .tip { border-radius: var(--r-sm); }
+.card { padding: var(--s4); gap: var(--s3); }
+.packet { padding: var(--s4); gap: var(--s2); }
+.grid { gap: var(--s3); }
+.sheet { border-radius: 22px 22px 0 0; }
