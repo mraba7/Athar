@@ -134,14 +134,18 @@ def hadith(rows):
         res.append(dict(cat=cat,title=title,text=t,src=src,lafz=lafz,nar=NAR[nar],pre=pre,hint=hint,q=q,opts=opts,ans=ans,ref=('B' if book is B else 'M')+str(hid)))
     return res
 out=hadith(S)
-Q=json.load(open(P+'quran.json',encoding='utf-8'))
+Q=json.load(open(P+'quran.json',encoding='utf-8'))  # surah names only
+# Verse text is the King Fahd Complex Hafs text (مصحف المدينة); see fetch_qpc.py / verify_quran.py.
+QPC=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'qpc_hafs.json'),encoding='utf-8'))
+def qtext(su,ay):
+    k=f'{su}:{ay}'; assert k in QPC,f'run: python3 -I tools/fetch_qpc.py {k}'; return QPC[k]
 AY=[(2,186,'قريبٌ يجيب الدعاء','ادعُ الله الآن بحاجتك.','ماذا قال الله عن نفسه في الآية؟',['فإني قريب','فإني سميع','فإني عليم'],0),
     (2,152,'فاذكروني أذكركم','اذكر الله الآن.','فاذكروني…',['أذكركم','أرحمكم','أغفر لكم'],0),
     (13,28,'طمأنينة القلوب','إذا ضاق صدرك فاذكر الله.','بماذا تطمئن القلوب؟',['بذكر الله','بكثرة المال','بطول العمر'],0),
     (39,53,'لا تقنطوا من رحمة الله','لا تيأس من رحمة الله.','إن الله يغفر الذنوب…',['جميعاً','الصغيرة','القديمة'],0)]
 for su,ay,title,hint,q,opts,ans in AY:
-    s=Q[su-1]; v=[x for x in s['verses'] if x['id']==ay][0]
-    out.append(dict(cat='آية',title=title,text=v['text'].replace('۞','').strip(),src='القرآن الكريم',lafz='',nar='',pre='',hint=hint,q=q,opts=opts,ans=ans,sura=s['name'],ayah=ay,ref=f'Q{su}:{ay}'))
+    s=Q[su-1]
+    out.append(dict(cat='آية',title=title,text=qtext(su,ay),src='القرآن الكريم',lafz='',nar='',pre='',hint=hint,q=q,opts=opts,ans=ans,sura=s['name'],ayah=ay,ref=f'Q{su}:{ay}'))
 # Seeds added later go at the end, so every earlier seed keeps its number (and its links).
 out+=hadith(R)
 out+=hadith(R2)
@@ -151,8 +155,8 @@ AY2=[(2,255,'آية الكرسي','اقرأها الآن بتدبّر.','الل�
      (3,173,'حسبنا الله ونعم الوكيل','قلها إذا خفت أو أهمّك أمر.','حسبنا الله…',['ونعم الوكيل','ونعم المولى','ونعم النصير'],0),
      (94,5,'مع العسر يسراً','أبشر: مع كل عسر يسر.','فإن مع العسر…',['يسراً','صبراً','أجراً'],0)]
 for su,ay,title,hint,q,opts,ans in AY2:
-    s_=Q[su-1]; v=[x for x in s_['verses'] if x['id']==ay][0]
-    out.append(dict(cat='آية',title=title,text=v['text'].replace('۞','').strip(),src='القرآن الكريم',lafz='',nar='',pre='',hint=hint,q=q,opts=opts,ans=ans,sura=s_['name'],ayah=ay,ref=f'Q{su}:{ay}'))
+    s_=Q[su-1]
+    out.append(dict(cat='آية',title=title,text=qtext(su,ay),src='القرآن الكريم',lafz='',nar='',pre='',hint=hint,q=q,opts=opts,ans=ans,sura=s_['name'],ayah=ay,ref=f'Q{su}:{ay}'))
 
 ALLDAY=['fajr','morning','duha','day','evening']
 META={
@@ -195,9 +199,9 @@ for o in out:
     if o['title'] in RARE: o['rare']=True
 
 def vv(su,nums,basmala=False):
-    S_=Q[su-1]; items=[dict(n=n,text=[x for x in S_['verses'] if x['id']==n][0]['text'].replace('۞','').strip()) for n in nums]
+    S_=Q[su-1]; items=[dict(n=n,text=qtext(su,n)) for n in nums]
     d=dict(sura=S_['name'],items=items)
-    if basmala: d['basmala']=Q[0]['verses'][0]['text']
+    if basmala: d['basmala']=qtext(1,1)
     return d
 VERSES={'خواتيم سورة البقرة':vv(2,[285,286]),'سورة الإخلاص':vv(112,[1,2,3,4],True)}
 for o in out:
