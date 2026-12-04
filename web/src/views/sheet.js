@@ -2,14 +2,17 @@
 import { ar, pad, esc } from '../util.js';
 import { isQ, srcLabel, ayahRef, actLabel, counted, phraseAt, timeBadge } from '../seeds.js';
 import { linkOf, waHref, storyCards, shareLink } from '../share.js';
+import { shareImage } from '../storyimage.js';
+import { storyBlob, storyFonts } from '../draw/story.js';
 import { catOf, ICON_MARK, ICON_CHECK, ICON_DONE, ICON_SPROUT, stamp, matn, textBlock, sendRow, copyText } from './parts.js';
 
 const $ = id => document.getElementById(id);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const STORY_FONT_MAX = 22, STORY_FONT_MIN = 9;
+const SAVED = 'حُفظت الصورة في جهازك. إن لم تجدها، اضغط مطوّلاً على الصورة واختر الحفظ.';
 
 let deps, onChange = () => {};
-let cur = 0, cnt = 0, storyAt = 0, lastFocus = null;
+let cur = 0, cnt = 0, lastFocus = null;
+let stories = [], storyRun = 0;      // finished story images of the open seed, and which render is current
 
 const head = label => `<header><span>${label}</span><button type="button" class="x" data-act="close" aria-label="إغلاق">×</button></header>`;
 const wa = (i, label) => `<a class="btn" href="${waHref(deps.seeds[i], linkOf(i))}" target="_blank" rel="noopener">${label}</a>`;
@@ -23,13 +26,7 @@ function versesBlock(s) {
 }
 const verseHtml = x => `${esc(x.text)} <span class="ay">﴿${ar(x.n)}﴾</span>`;
 
-function storyHtml(c, i) {
-  const body = c.items ? c.items.map(verseHtml).join(' ') : c.q ? '﴿' + esc(c.text) + '﴾' : esc(c.text);
-  return `<figure class="story"><span class="st-top">${esc(c.label)}</span>
-    <div class="st-text ${c.q ? 'q' : ''}"><span class="st-in">${c.bsm ? `<span class="bsm">${esc(c.bsm)}</span>` : ''}${body}</span></div>
-    <span class="st-foot">${esc(c.foot)}</span><span class="st-brand">${ICON_MARK}سلسلة الأثر</span>
-    <span class="st-link">${esc(linkOf(i).replace('https://', ''))}</span></figure>`;
-}
+const storyHtml = c => `<figure class="story"><img alt="${esc(`${c.label}. ${c.text} ${c.foot}`)}" hidden></figure>`;
 
 function view(step) {
   const s = deps.seeds[cur], c = catOf(s.cat), a = s.act;
@@ -105,26 +102,56 @@ function view(step) {
       const cards = storyCards(s);
       return head('صورة للستوري') + `<div class="body">
       <h3 id="sheet-title">${cards.length > 1 ? `${ar(cards.length)} صور للستوري` : 'صورة للستوري'}</h3>
-      <div class="stories" id="stories">${cards.map(k => storyHtml(k, cur)).join('')}</div>
+      <div class="stories" id="stories">${cards.map(storyHtml).join('')}</div>
       ${cards.length > 1 ? '<div class="actions"><button type="button" class="btn ghost small" data-act="st-prev">السابقة</button><button type="button" class="btn ghost small" data-act="st-next">التالية</button></div>' : ''}
-      <div class="actions"><button type="button" class="btn" data-act="st-share">شارك الرابط</button></div>
+      <div class="actions"><button type="button" class="btn" data-act="st-send">أرسل الصورة</button><button type="button" class="btn ghost" data-act="st-save">حفظ الصورة</button></div>
       <p class="st-msg" id="st-msg" role="status"></p>
-      <p class="tiny">كل آية تظهر كاملة في صورتها. إرسال الصورة نفسها مباشرة يأتي في تحديث قادم؛ الآن صوّر الشاشة وأرفق الرابط.</p></div>`;
+      <p class="tiny">الرابط مكتوب على الصورة، وكل آية تظهر كاملة في صورتها. <button type="button" class="linkish" data-act="st-share">شارك الرابط وحده</button></p></div>`;
     }
   }
   return '';
 }
 
-function fitStories() {
-  document.querySelectorAll('.st-text').forEach(box => {
-    const inner = box.firstElementChild; let size = STORY_FONT_MAX; box.style.fontSize = size + 'px';
-    while (inner.offsetHeight > box.clientHeight && size > STORY_FONT_MIN) { size -= 1; box.style.fontSize = size + 'px'; }
+function clearStories() {
+  storyRun++;
+  stories.forEach(x => x && URL.revokeObjectURL(x.url));
+  stories = [];
+}
+
+/** Draw every card of the open seed as an image and put it in its frame. */
+async function paintStories() {
+  clearStories();
+  const run = storyRun, cards = storyCards(deps.seeds[cur]), link = linkOf(cur);
+  await storyFonts(cards.map(c => `${c.label} ${c.bsm} ${c.text} ${c.foot}`).join(' ') + ' سلسلة الأثر ﴿٠١٢٣٤٥٦٧٨٩﴾');
+  for (const [k, card] of cards.entries()) {
+    const made = await storyBlob(card, link);
+    const img = $('stories')?.children[k]?.querySelector('img');
+    if (run !== storyRun || !img || !made.blob) return;
+    stories[k] = { blob: made.blob, url: URL.createObjectURL(made.blob) };
+    img.src = stories[k].url; img.hidden = false; img.dataset.fits = made.fits;
+  }
+}
+
+/** Index of the card nearest the middle of the strip (the person may have swiped). */
+function storyNow() {
+  const box = $('stories').getBoundingClientRect(), mid = box.left + box.width / 2;
+  let best = 0, near = Infinity;
+  [...$('stories').children].forEach((el, k) => {
+    const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid);
+    if (d < near) { near = d; best = k; }
   });
+  return best;
+}
+
+function saveFile(file, url) {
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.append(a); a.click(); a.remove();
 }
 
 function show(step) {
   const sh = $('sheet'); sh.innerHTML = view(step); sh.scrollTop = 0; sh.focus({ preventScroll: true });
-  if (step === 'story') { storyAt = 0; requestAnimationFrame(fitStories); document.fonts?.ready.then(fitStories); }
+  if (step === 'story') paintStories(); else clearStories();
 }
 
 export function openSheet(seedIndex, step) {
@@ -137,6 +164,7 @@ export function openSheet(seedIndex, step) {
 export function closeSheet() {
   if ($('sheet').querySelector('.intro')) deps.store.setIntroSeen();
   $('scrim').classList.remove('on');
+  clearStories();
   lastFocus?.focus?.({ preventScroll: true });
 }
 
@@ -166,8 +194,17 @@ function onClick(e) {
     case 'copy-link': return copyText(linkOf(cur), b);
     case 'st-prev': case 'st-next': {
       const els = $('stories').children;
-      storyAt = Math.max(0, Math.min(els.length - 1, storyAt + (act === 'st-next' ? 1 : -1)));
-      return els[storyAt].scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+      const to = Math.max(0, Math.min(els.length - 1, storyNow() + (act === 'st-next' ? 1 : -1)));
+      return els[to].scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    }
+    case 'st-send': case 'st-save': {
+      const k = storyNow(), made = stories[k], msg = $('st-msg');
+      if (!made) { msg.textContent = 'الصورة تُجهَّز، لحظة ثم أعد الضغط.'; return; }
+      const file = new File([made.blob], `athar-${String(cur + 1).padStart(2, '0')}${stories.length > 1 ? `-${k + 1}` : ''}.png`, { type: 'image/png' });
+      const save = f => saveFile(f, made.url);
+      if (act === 'st-save') { save(file); msg.textContent = SAVED; return; }
+      return void shareImage(file, `${s.title} · سلسلة الأثر\n${linkOf(cur)}`, navigator, save)
+        .then(how => { msg.textContent = how === 'saved' ? SAVED : ''; });
     }
     case 'st-share': {
       const data = { title: s.title, text: `${s.title} · سلسلة الأثر`, url: linkOf(cur) };
