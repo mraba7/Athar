@@ -46,7 +46,15 @@ dhikr goal, a personal message on a sent seed, a teacher/class mode.
 - **Without a server or a push key** the site behaves as before: no reach box, pledges asked on the
   next visit. Everything else works offline.
 
-## Turning on the server (once)
+## The live server (done 4 Dec 2026)
+
+Project `athar` (`kwmnrtkfqfzvdlvlkskz`, Frankfurt) in the free organisation «Athar». Four
+migrations applied; `push` function deployed (no JWT; it checks the cron secret); pg_cron job
+`athar-push` every five minutes. Push keys and cron secret are in `public.app_secrets`.
+Still to do by the owner in the dashboard: allow anonymous sign-ins (Authentication → Sign In /
+Providers), then raise their rate limit and turn on CAPTCHA before launch.
+
+## Turning on the server (once, for a new project)
 
 1. Create a project in the free Supabase organisation; run both migrations.
 2. Put the project URL and publishable key in `web/src/config.js`.

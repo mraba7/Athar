@@ -91,7 +91,9 @@ $$;
 
 -- Everyone my seeds reached, as before, plus their rough place. A name shows only when its
 -- owner chose one; the stage of someone who only opened it is left to the page to hide.
-drop function public.my_tree();
+-- The first version is renamed out of the way (not dropped) and closed to everyone.
+alter function public.my_tree() rename to my_tree_v1;
+revoke all on function public.my_tree_v1() from public, anon, authenticated;
 create function public.my_tree()
 returns table (id bigint, seed int, via bigint, ring int, stage int, name text, city text, at timestamptz)
 language sql stable security definer set search_path = '' as $$
@@ -120,9 +122,11 @@ begin
 end $$;
 
 create function public.drop_push() returns boolean
-language sql security definer set search_path = '' as $$
-  delete from public.push_subs where user_id = auth.uid() returning true;
-$$;
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.push_subs where user_id = auth.uid();
+  return true;
+end $$;
 
 -- Remind me about seed p_seed at p_at (within the next two days); a new time replaces the old.
 create function public.remind(p_seed int, p_at timestamptz) returns boolean
@@ -171,9 +175,11 @@ end $$;
 
 -- The page tells the server how many leaves it has already shown, so no push repeats them.
 create function public.seen_leaves(p_n int) returns boolean
-language sql security definer set search_path = '' as $$
-  update public.profiles set leaves_seen = greatest(leaves_seen, least(coalesce(p_n, 0), 100000)) where user_id = auth.uid() returning true;
-$$;
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.profiles set leaves_seen = greatest(leaves_seen, least(coalesce(p_n, 0), 100000)) where user_id = auth.uid();
+  return true;
+end $$;
 
 revoke all on function public.set_place(text, text), public.log_act(int, int), public.seed_reach(int),
   public.my_tree(), public.save_push(text, text, text), public.drop_push(), public.remind(int, timestamptz),
