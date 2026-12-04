@@ -8,10 +8,11 @@ const filter = { cat: 'all', q: '' };
 export function renderLibrary(root, { seeds, store }) {
   const $ = id => root.querySelector('#' + id);
   const done = store.doneToday();
-  const chips = [{ k: 'all', label: 'الكل' }, ...CATS];
+  // «سنن مهجورة» gathers the forgotten sunnahs, whatever their category.
+  const chips = [{ k: 'all', label: 'الكل' }, ...CATS, { k: 'rare', label: 'سنن مهجورة', c: '--gold' }];
   $('root-text').textContent = seeds[0].text;
   $('chips').innerHTML = chips.map(c => {
-    const n = c.k === 'all' ? seeds.length : seeds.filter(s => s.cat === c.k).length;
+    const n = c.k === 'all' ? seeds.length : c.k === 'rare' ? seeds.filter(s => s.rare).length : seeds.filter(s => s.cat === c.k).length;
     return `<button type="button" class="chip" data-cat="${c.k}" aria-pressed="${filter.cat === c.k}" ${c.c ? `style="--c:var(${c.c})"` : ''}>${c.c ? '<span class="dot"></span>' : ''}${c.label}<i>${ar(n)}</i></button>`;
   }).join('');
   const list = searchSeeds(seeds, filter.q, filter.cat);
