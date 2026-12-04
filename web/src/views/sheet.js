@@ -131,12 +131,13 @@ function view(step) {
       <div class="seg pseg" role="group"><button type="button" data-act="pmine" aria-pressed="${printMine}">${tr('برابطي', 'With my link')}</button><button type="button" data-act="pall" aria-pressed="${!printMine}">${tr('عامة', 'General')}</button></div>
       <p class="tiny">${printMine ? tr('من يمسح الرمز ويعمل بها تطلع له ورقة في شجرتك.', 'Whoever scans it and acts on it grows a leaf on your tree.') : tr('بدون رابطك: للتوزيع العام، وما تنحسب في شجرتك.', 'Without your link: for general use, not counted in your tree.')}</p>
       <div class="pcard" id="pcard" lang="ar" dir="rtl">
-        <b class="pc-t">${esc(s.arTitle ?? s.title)}</b>
-        ${s.pre ? `<p class="pc-pre">${esc(s.pre)}</p>` : ''}
+        <b class="pc-t"${isEn() ? ' lang="en" dir="ltr"' : ''}>${esc(s.title)}</b>
+        ${s.pre && !isEn() ? `<p class="pc-pre">${esc(s.pre)}</p>` : ''}
         <p class="pc-m ${s.text.length > 220 ? 'long' : ''}">${isQ(s) ? `﴿${esc(s.text)}﴾` : esc(s.text)}</p>
-        <p class="pc-s">${isQ(s) ? esc(ayahRef(s)) : esc(srcLabel(s))}</p>
-        <div class="pc-q"><span id="qr" class="qr"></span><span class="pc-l">${tr('امسح الرمز واعمل بها', 'امسح الرمز واعمل بها')}<br><small dir="ltr" id="purl">${esc(url.replace(/^https:\/\//, ''))}</small></span></div>
-        <span class="pc-f">🌱 سلسلة الأثر</span>
+        ${isEn() && s.en?.tr && s.en.tr.length <= 320 ? `<p class="pc-tr" lang="en" dir="ltr">${esc(s.en.tr)}<small> (${esc(s.en.trBy)})</small></p>` : ''}
+        <p class="pc-s"${isEn() ? ' lang="en" dir="ltr"' : ''}>${isQ(s) ? esc(isEn() ? `Quran, ${s.sura} ${s.ref.slice(1)}` : ayahRef(s)) : esc(srcLabel(s))}</p>
+        <div class="pc-q"><span id="qr" class="qr"></span><span class="pc-l"${isEn() ? ' lang="en" dir="ltr"' : ''}>${tr('امسح الرمز واعمل بها', 'Scan it, then act on it')}<br><small dir="ltr" id="purl">${esc(url.replace(/^https:\/\//, ''))}</small></span></div>
+        <span class="pc-f">🌱 ${tr('سلسلة الأثر', 'Athar Chain')}</span>
       </div>
       <div class="actions"><button type="button" class="btn" data-act="print-now">${tr('اطبعها أو احفظها PDF', 'Print or save as PDF')}</button></div></div>`;
     }
@@ -368,7 +369,7 @@ function onClick(e) {
         .then(on => (on ? deps.backend.setDaily(dailyItems(deps.seeds, deps.place, deps.now(), slots), lang) : false))
         .then(done);
     }
-    case 'fav': { const on = deps.store.toggleFav(cur); b.setAttribute('aria-pressed', on); b.textContent = favLabel(on); onChange(); return; }
+    case 'fav': { const on = deps.store.toggleFav(cur); b.setAttribute('aria-pressed', on); b.textContent = favLabel(on); onChange(); deps.backend.setSaved(deps.store.favs().map(i => i + 1)); return; }
     case 'tap': {
       cnt += 1; const n = s.act.n, fixed = n > 1;
       // A longer buzz where the phrase changes (33, 66) and at the end; Android only.

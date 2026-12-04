@@ -109,3 +109,12 @@ test('daily reminders: my coming rows are replaced each visit, sent once in my l
   assert.equal((await t.as(null, 'select * from public.due_pushes()')).length, 0, 'too late: dropped');
   assert.equal(await one(t, a, "select public.set_daily('[]'::jsonb, 'ar')"), 0, 'an empty list turns them off');
 });
+
+test('saved seeds are kept with my account: cleaned, deduplicated, in order, mine only', async () => {
+  const t = await freshDb(), a = await t.person(), b = await t.person();
+  assert.equal(await one(t, a, 'select public.set_saved($1::int[])', ['{5,9,5,0,1200,3}']), 3);
+  assert.deepEqual(await one(t, a, 'select public.my_saved()'), [5, 9, 3]);
+  assert.deepEqual(await one(t, b, 'select public.my_saved()'), []);
+  await t.as(a, "select public.set_saved('{}'::int[])");
+  assert.deepEqual(await one(t, a, 'select public.my_saved()'), []);
+});

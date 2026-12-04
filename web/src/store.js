@@ -102,6 +102,7 @@ export function createStore(storage = defaultStorage(), today = localDay) {
     setTheme(t) { write(K.theme, t === 'light' || t === 'dark' ? t : ''); },
     /** Saved seeds (no limit, newest first). */
     favs: () => { const f = readJson(K.favs, []); return Array.isArray(f) ? f.filter(Number.isInteger) : []; },
+    setFavs(list) { write(K.favs, JSON.stringify(list.filter(Number.isInteger))); },
     toggleFav(i) { const f = this.favs(), on = !f.includes(i); write(K.favs, JSON.stringify(on ? [i, ...f] : f.filter(x => x !== i))); return on; },
     /** Daily reminder times I chose: some of fajr, asr, maghrib, sleep. */
     daily: () => { const d = readJson(K.daily, []); return Array.isArray(d) ? d.filter(x => DAILY_SLOTS.includes(x)) : []; },
